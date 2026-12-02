@@ -4,22 +4,28 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@rljson/bs': link:./.gg/ts_links/@rljson/bs
+  '@rljson/db': link:./.gg/ts_links/@rljson/db
+  '@rljson/io': link:./.gg/ts_links/@rljson/io
+  '@rljson/server': link:./.gg/ts_links/@rljson/server
+
 importers:
 
   .:
     dependencies:
       '@rljson/bs':
-        specifier: 0.1.3
-        version: 0.1.3
+        specifier: link:.gg/ts_links/@rljson/bs
+        version: link:.gg/ts_links/@rljson/bs
       '@rljson/db':
-        specifier: 0.1.6
-        version: 0.1.6
+        specifier: link:.gg/ts_links/@rljson/db
+        version: link:.gg/ts_links/@rljson/db
       '@rljson/hash':
         specifier: 0.0.22
         version: 0.0.22
       '@rljson/io':
-        specifier: 0.0.90
-        version: 0.0.90
+        specifier: link:.gg/ts_links/@rljson/io
+        version: link:.gg/ts_links/@rljson/io
       '@rljson/json':
         specifier: 0.0.23
         version: 0.0.23
@@ -37,8 +43,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0
       '@rljson/server':
-        specifier: 0.4.0
-        version: 0.4.0
+        specifier: link:.gg/ts_links/@rljson/server
+        version: link:.gg/ts_links/@rljson/server
       '@tssuite/helix-js':
         specifier: 0.9.0
         version: 0.9.0
@@ -450,14 +456,6 @@ packages:
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
 
-  '@rljson/bs@0.1.3':
-    resolution: {integrity: sha512-BD7RSM4UzCV53CcwscNFecxFx6wEarOQbOuFik2iPZoEEJCDXAkScxRS1DaGhNYmTzyADn3tB82/mnIAVRFhzA==}
-    engines: {node: '>=22.14.0'}
-
-  '@rljson/db@0.1.6':
-    resolution: {integrity: sha512-lKPwCVYukT1qBXniac/+lAC1jWiCXCzJcOoSNYUP1FUGIX9cdpEnxDNbvKCyUv6AQxNrAlGsy9p43yYGCTkXwg==}
-    engines: {node: '>=22.14.0'}
-
   '@rljson/dna-rljson@0.4.0':
     resolution: {integrity: sha512-w5RpVjRv0719GBvotxmmMLyMgLF2UApbJx03ElkITJspjA9Prtf1y/mpPY3AqGpv0+q4UmxKesDUKRcGZpHGLA==}
     engines: {node: '>=22'}
@@ -466,32 +464,12 @@ packages:
     resolution: {integrity: sha512-TP9TPKeE4ksyRy4q7EUOyETLrqH9Vbk7PzT8nCosDV6d8p+17TwPlL2tPqDqchBzSvKy8cRB9az7oZ27L6i9kg==}
     engines: {node: '>=22.14.0'}
 
-  '@rljson/io@0.0.90':
-    resolution: {integrity: sha512-4TTmTv79l5CKkAt6c4NW6NkC35TvGTpfnxgaYTmy2Xi58K0o62fA2i7Fqo3pXIF0U59aaPUt34zO9VnSwNCZQw==}
-    engines: {node: '>=22.14.0'}
-
-  '@rljson/is-ready@0.0.22':
-    resolution: {integrity: sha512-y8kvC7AZRnj3g1h4ABehhNEVbjxMtjKJZJEPT4/NESF2BtYKpXX5DVRJnbL+YMwSJoXVVklhQMzWDmRqvtcOtA==}
-    engines: {node: '>=22.14.0'}
-
   '@rljson/json@0.0.23':
     resolution: {integrity: sha512-ViYo8zx0z/SomjpS2f+xK+tS7HTwZI1HzRarHpXO3spVjpaF+GKCa7HgDXoV/Wc+zsliDzo8wz7S5NFb0yZaow==}
     engines: {node: '>=22.14.0'}
 
-  '@rljson/network@0.0.29':
-    resolution: {integrity: sha512-sJ7mqtPq0TijcmOBUk3O+EVNYIDtfZYmfRkhTy1HUd8E1dgNs++V3is4VL2yuHvjB3An1+1SJmGc0mgpj2VS7Q==}
-    engines: {node: '>=22.14.0'}
-
   '@rljson/rljson@0.0.91':
     resolution: {integrity: sha512-vGdxit1sVYCnYlzVl7Oe7po+XjGJKOzUP/GinStM66BkVr8DuxWC53uJfzGGrliNNBx3Dcd1rWpinnk2x8eHnw==}
-    engines: {node: '>=22.14.0'}
-
-  '@rljson/server@0.4.0':
-    resolution: {integrity: sha512-Hjv8EIXwuxV0XztXxr/ZscMZXfzqLPtSQy+xz8m2bFUWG4VHDbR9lFK7meHJFkK6DCqzNjxqpgiVZWnxMXeU4g==}
-    engines: {node: '>=22.14.0'}
-
-  '@rljson/validate@0.0.17':
-    resolution: {integrity: sha512-KXrk/C2Niqq+62KZUS8jQjUIjCREBE3SvwCV3iQMW2xPaahDkYv3Cj4oFuQ3jXJDyzrymo9HvrIo/qjZcayGbQ==}
     engines: {node: '>=22.14.0'}
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
@@ -1265,9 +1243,6 @@ packages:
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
 
-  filtrex@3.1.0:
-    resolution: {integrity: sha512-mHzZ2wUISETF1OaEcNRiGz1ljuIV8c/C9td9qyAZ+wTwigkAk5RO9YrCxQKk5H9v7joDRFIBik9U5RTK9eXZ/A==}
-
   find-up@5.0.0:
     resolution: {integrity: sha512-78/PXT1wlLLDgTzDs7sjq9hzz0vXD+zn+7wypEe4fXQxCmdmqfGsEPQxmiCSQI3ajFV91bVSsvNtrJRiW6nGng==}
     engines: {node: '>=10'}
@@ -1610,10 +1585,6 @@ packages:
 
   object-deep-merge@2.0.1:
     resolution: {integrity: sha512-aKttDKcU3pyZqKcCkDhsMn70WmZFG2JGDQLP9EcLyTSIFQRCPWLAmBZRLJnrVUrhPG1jETEEbfdgbNtJf1LyMg==}
-
-  object-traversal@1.0.1:
-    resolution: {integrity: sha512-aLXtM9kbcG/ePyZfB45B0FrIdu1yy3udQjIVmp2IVl2np52dBK5ZZBhdyUKFT6neCutwDhCW/kQ+e/0K5n/Jhw==}
-    engines: {node: '>=10'}
 
   obug@2.2.1:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
@@ -2422,22 +2393,6 @@ snapshots:
 
   '@oxc-project/types@0.160.0': {}
 
-  '@rljson/bs@0.1.3':
-    dependencies:
-      '@rljson/hash': 0.0.22
-      '@rljson/json': 0.0.23
-      '@rljson/rljson': 0.0.91
-
-  '@rljson/db@0.1.6':
-    dependencies:
-      '@rljson/hash': 0.0.22
-      '@rljson/io': 0.0.90
-      '@rljson/json': 0.0.23
-      '@rljson/rljson': 0.0.91
-      '@rljson/validate': 0.0.17
-      filtrex: 3.1.0
-      object-traversal: 1.0.1
-
   '@rljson/dna-rljson@0.4.0':
     dependencies:
       '@ggdna/dna-blog': 0.6.0
@@ -2453,41 +2408,13 @@ snapshots:
     dependencies:
       '@rljson/json': 0.0.23
 
-  '@rljson/io@0.0.90':
-    dependencies:
-      '@rljson/hash': 0.0.22
-      '@rljson/is-ready': 0.0.22
-      '@rljson/json': 0.0.23
-      '@rljson/rljson': 0.0.91
-      '@rljson/validate': 0.0.17
-
-  '@rljson/is-ready@0.0.22': {}
-
   '@rljson/json@0.0.23': {}
-
-  '@rljson/network@0.0.29': {}
 
   '@rljson/rljson@0.0.91':
     dependencies:
       '@rljson/hash': 0.0.22
       '@rljson/json': 0.0.23
       nanoid: 6.0.2
-
-  '@rljson/server@0.4.0':
-    dependencies:
-      '@rljson/bs': 0.1.3
-      '@rljson/db': 0.1.6
-      '@rljson/hash': 0.0.22
-      '@rljson/io': 0.0.90
-      '@rljson/json': 0.0.23
-      '@rljson/network': 0.0.29
-      '@rljson/rljson': 0.0.91
-
-  '@rljson/validate@0.0.17':
-    dependencies:
-      '@rljson/hash': 0.0.22
-      '@rljson/json': 0.0.23
-      '@rljson/rljson': 0.0.91
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true
@@ -3236,8 +3163,6 @@ snapshots:
     dependencies:
       flat-cache: 6.1.23
 
-  filtrex@3.1.0: {}
-
   find-up@5.0.0:
     dependencies:
       locate-path: 6.0.0
@@ -3541,8 +3466,6 @@ snapshots:
   object-assign@4.1.1: {}
 
   object-deep-merge@2.0.1: {}
-
-  object-traversal@1.0.1: {}
 
   obug@2.2.1: {}
 
