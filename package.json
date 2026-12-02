@@ -48,8 +48,7 @@
     "vite-node": "^6.0.0",
     "vite-plugin-dts": "^5.1.2",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^5.1.2",
-    "vitest-dom": "^0.1.1"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@rljson/bs": "0.1.3",

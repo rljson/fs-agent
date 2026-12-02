@@ -42,11 +42,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { FsEditChain } from '../../src/fs-edit-chain.ts';
 import {
   buildFsMesh,
+  sleep,
   whyNot,
   type FsMesh,
   type FsMeshNode,
 } from './fs-mesh.ts';
-import { root, sleep } from './fs-mesh-invariants.ts';
+
+const root = (name: string) => join(process.cwd(), `test-temp-inv-${name}`);
 
 /**
  * The distinct contents a node was observed holding at `path`, in order.

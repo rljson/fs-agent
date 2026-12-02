@@ -15,7 +15,7 @@ import { dirname, join } from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { type FsAppendOptions, type FsEditChain } from '../../src/fs-edit-chain.ts';
-import { buildFsMesh, whyNot, type FsMesh, type FsMeshNode } from './fs-mesh.ts';
+import { buildFsMesh, sleep, whyNot, type FsMesh, type FsMeshNode } from './fs-mesh.ts';
 
 describe('field defects, reduced in process', () => {
   let mesh: FsMesh | undefined;
@@ -103,7 +103,6 @@ describe('field defects, reduced in process', () => {
 /** How long F11 watches for a deleted file to come back. */
 const F11_QUIET_MS = 60_000;
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Makes a node's clock run fast: every edit it appends is stamped `ms` late.

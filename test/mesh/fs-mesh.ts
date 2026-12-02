@@ -144,7 +144,12 @@ const BOOKKEEPING = [
 const isBookkeeping = (name: string): boolean =>
   BOOKKEEPING.some((prefix) => name === prefix || name.startsWith(prefix));
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Waits.
+ * @param ms - How long.
+ * @returns A promise resolved after `ms` milliseconds.
+ */
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Resolves once an agent has finished what it was doing when it was stopped:

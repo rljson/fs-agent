@@ -32,8 +32,7 @@ import { rm } from 'fs/promises';
 import { join } from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { buildFsMesh, whyNot, type FsMesh } from './fs-mesh.ts';
-import { sleep } from './fs-mesh-matrix.ts';
+import { buildFsMesh, sleep, whyNot, type FsMesh } from './fs-mesh.ts';
 
 describe('the scenario matrix, at the mesh tier', () => {
   let mesh: FsMesh | undefined;

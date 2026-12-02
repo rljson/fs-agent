@@ -36,9 +36,9 @@ Two things follow from that:
   keeping dead code alive.
 
 The files run one after another in CI, and that is not a preference.
-Twenty-six files drive real servers, sockets, watchers and timers; on a hosted
-runner's two cores they starve each other and invent failures.
-`vitest.config.mts` switches parallelism off when `CI` or `TF_BUILD` is set.
+The client-server and mesh tests drive real servers, sockets, watchers and
+timers; on a hosted runner they starve each other and invent failures. CI sets
+`VITEST_MAX_WORKERS=1`, see [the tests](README.tests.md).
 A developer machine has the cores: there the files run in parallel, about five
 times as fast.
 

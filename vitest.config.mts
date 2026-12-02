@@ -8,27 +8,16 @@
 
 import { defineConfig } from 'vite';
 
-// GitHub Actions sets `CI`, Azure Pipelines `TF_BUILD`.
-const ci = !!(process.env.CI || process.env.TF_BUILD);
-
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   return {
     test: {
       globals: true,
       environment: 'node',
-      setupFiles: ['./test/setup/test-setup.ts'],
       // `*.test.ts` too: gg generates `test/fs_agent_version.test.ts` beside
       // the version file it writes, and a test that never runs leaves that
       // file uncovered.
       include: ['**/test/**/*.spec.ts', '**/test/**/*.test.ts'],
-
-      // Test files run in parallel locally and one after another in CI. The
-      // integration tests drive real timers, sockets and servers; on a hosted
-      // runner's two cores they starve each other and fail at random
-      // (fs-agent PR #91). A developer machine has the cores to spare.
-      fileParallelism: !ci,
-
       testTimeout: 30000, // 30 seconds for slow tests
       hookTimeout: 30000, // 30 seconds for setup/teardown hooks
 

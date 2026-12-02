@@ -17,13 +17,13 @@ pnpm test        # vitest --coverage; files in parallel, one by one in CI
 ```
 
 In CI the files run one after another, and that is not a preference.
-**Thirty-five of these files** drive a real `Server`, a real socket pair or the
-mesh harness — with real watchers and real timers; on a hosted runner's two
+**The client-server and mesh files** drive a real `Server`, a real socket pair
+or the mesh harness — with real watchers and real timers; on a hosted runner's two
 cores they starve each other and invent failures. Four different tests once
 failed across four CI runs of the same commit, each passing on re-run — not
-four bugs, one scheduler. `vitest.config.mts` therefore sets `fileParallelism`
-only where `CI` and `TF_BUILD` are unset: a developer machine has the cores,
-and there the suite runs in parallel in a fraction of the time.
+four bugs, one scheduler. CI therefore sets `VITEST_MAX_WORKERS=1`: one file
+at a time. A developer machine has the cores, and there the suite runs in
+parallel in a fraction of the time.
 
 This document says what the suite actually proves, because the number 823 does
 not. It is organised by the question answered rather than by file; the file

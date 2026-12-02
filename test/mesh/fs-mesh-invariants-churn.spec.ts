@@ -15,8 +15,9 @@ import { writeFile } from 'fs/promises';
 import { join } from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { buildFsMesh, whyNot, type FsMesh } from './fs-mesh.ts';
-import { root, sleep } from './fs-mesh-invariants.ts';
+import { buildFsMesh, sleep, whyNot, type FsMesh } from './fs-mesh.ts';
+
+const root = (name: string) => join(process.cwd(), `test-temp-inv-${name}`);
 
 describe('invariants over the route, not the destination', () => {
   let mesh: FsMesh | undefined;
