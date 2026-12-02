@@ -20,11 +20,13 @@ see [README.public.md](README.public.md#troubleshooting).
 
 ## Tests fail in ways that do not reproduce
 
-Run the suite the way `package.json` defines it. `vitest run` **without**
-`--no-file-parallelism` puts twenty-six integration files — real servers, real
-sockets, real watchers, real timers — in contention over the cores, and invents
-failures that look exactly like product defects. Four different tests once
-failed across four CI runs of the same commit, each passing on re-run.
+Run the files one after another before you believe a failure:
+`pnpm exec vitest run --no-file-parallelism`, which is what CI does. Locally
+the suite runs its files in parallel, and on a machine short of cores twenty-six
+integration files — real servers, real sockets, real watchers, real timers —
+contend for them and invent failures that look exactly like product defects.
+Four different tests once failed across four CI runs of the same commit, each
+passing on re-run.
 
 If a single mesh scenario is flaky, that is information, not noise: run it
 eight times before concluding anything either way.

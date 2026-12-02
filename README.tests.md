@@ -8,20 +8,22 @@ found in the LICENSE file in the root of this package.
 
 # The test suite, as a document
 
-**71 files, 823 scenarios, 100 % coverage on statements, branches, functions and
+**75 files, 823 scenarios, 100 % coverage on statements, branches, functions and
 lines.** 822 must pass; one is committed inverted, and §2.11 says which and why.
 One command runs all of it:
 
 ```bash
-pnpm test        # vitest --coverage --no-file-parallelism, then eslint
+pnpm test        # vitest --coverage; files in parallel, one by one in CI
 ```
 
-`--no-file-parallelism` is not a preference. **Thirty-five of these files**
-drive a real `Server`, a real socket pair or the mesh harness — with real
-watchers and real timers; run in parallel they fight over the cores and invent
-failures. Four different tests once failed
-across four CI runs of the same commit, each passing on re-run — not four bugs,
-one scheduler.
+In CI the files run one after another, and that is not a preference.
+**Thirty-five of these files** drive a real `Server`, a real socket pair or the
+mesh harness — with real watchers and real timers; on a hosted runner's two
+cores they starve each other and invent failures. Four different tests once
+failed across four CI runs of the same commit, each passing on re-run — not
+four bugs, one scheduler. `vitest.config.mts` therefore sets `fileParallelism`
+only where `CI` and `TF_BUILD` are unset: a developer machine has the cores,
+and there the suite runs in parallel in a fraction of the time.
 
 This document says what the suite actually proves, because the number 823 does
 not. It is organised by the question answered rather than by file; the file
@@ -33,7 +35,7 @@ index is at the end.
 
 | tier | what it is | files |
 | --- | --- | --- |
-| **mesh** | a real `Server`, real sockets (`createSocketPair`), real watchers, real files on disk, two to four nodes, with cuts, heals, mutes, deafenings and stopped processes | 12 |
+| **mesh** | a real `Server`, real sockets (`createSocketPair`), real watchers, real files on disk, two to four nodes, with cuts, heals, mutes, deafenings and stopped processes | 16 |
 | **client–server** | two or three clients and a real hub, each suite run **twice** — once over `SocketMock`, once over a real socket.io server configured at production's 50 MB limit | 7 |
 | **unit / decision** | one agent, or a pure function with no filesystem and no clock | 55 |
 
@@ -68,7 +70,7 @@ directories, a rename, convergence that then stops producing traffic, and —
 asserted explicitly — that teardown really stops it.
 
 At mesh tier the same floor is `fs-mesh.spec.ts` T1–T7 and
-`fs-mesh-field-defects.spec.ts` F1–F10, each of which is a defect that was
+`fs-mesh-field-defects*.spec.ts` F1–F10, each of which is a defect that was
 measured in the field rather than an invented case.
 
 ### 2.2 That a deletion travels — the hardest thing here
@@ -121,11 +123,12 @@ ancestor), and `simultaneous-edit.spec.ts` (three nodes contesting one file).
 
 ### 2.4 That a document never goes backwards
 
-`fs-mesh-invariants.spec.ts` asserts properties over the ROUTE rather than the
-destination: *a document never goes backwards while one person edits it*, *a
-converged deletion does not come back*, *every node ends on the last save*,
-*every announcement carries a chain head*, and — under random churn and
-partitions across three seeds — *a disagreement is never silent*.
+`fs-mesh-invariants.spec.ts` and `fs-mesh-invariants-churn.spec.ts` assert
+properties over the ROUTE rather than the destination: *a document never goes
+backwards while one person edits it*, *a converged deletion does not come
+back*, *every node ends on the last save*, *every announcement carries a chain
+head*, and — under random churn and partitions across three seeds — *a
+disagreement is never silent*.
 
 These are the expensive ones, and they are the tests that caught defects no
 example-based test could. One was the scanner's: Node rounds an mtime to the
@@ -166,7 +169,7 @@ fleet.
 
 `fs-plan-join.spec.ts` (9) decides it against the chain, with every path in at
 most one of four buckets — write, announce, recover, conflict — and
-`fs-mesh-matrix.spec.ts` proves it reached: **J4+J5** (a joiner keeps its own
+`fs-mesh-matrix-join.spec.ts` proves it reached: **J4+J5** (a joiner keeps its own
 new work and does not resurrect a deletion) and **J9** twice (work done while
 the agent was down is not lost; a deletion made then still propagates).
 
@@ -432,9 +435,13 @@ loop are counted as they run. They sum to the 823 above.
 | file | n | what it covers |
 | --- | --- | --- |
 | `mesh/fs-mesh.spec.ts` | 6 | T1–T7, the scenarios the sync has to survive |
-| `mesh/fs-mesh-field-defects.spec.ts` | 11 | F1–F11, field defects reduced in process |
-| `mesh/fs-mesh-matrix.spec.ts` | 9 | the scenario matrix at mesh tier (L7, L8, I7, I7b, I10, J4+J5, J6, J9 ×2) |
-| `mesh/fs-mesh-invariants.spec.ts` | 7 | invariants over the route, not the destination |
+| `mesh/fs-mesh-field-defects.spec.ts` | 5 | F1–F5, field defects reduced in process |
+| `mesh/fs-mesh-field-defects-f6-f10.spec.ts` | 5 | F6–F10, the same |
+| `mesh/fs-mesh-field-defects-f11.spec.ts` | 1 | F11, the same |
+| `mesh/fs-mesh-matrix.spec.ts` | 5 | the scenario matrix at mesh tier (L7, L8, I7, I7b, I10) |
+| `mesh/fs-mesh-matrix-join.spec.ts` | 4 | the scenario matrix at mesh tier, the J rows (J4+J5, J6, J9 ×2) |
+| `mesh/fs-mesh-invariants.spec.ts` | 4 | invariants over the route, not the destination |
+| `mesh/fs-mesh-invariants-churn.spec.ts` | 3 | the same under random churn and partitions, three seeds |
 | `mesh/fs-mesh-wiped-and-reverted.spec.ts` | 7 | a node comes back empty, or holding an older copy |
 | `mesh/fs-mesh-ignore-lists.spec.ts` | 5 | per-node ignore lists: a pattern added, lists that differ, a pattern removed — online and offline — and a merge |
 | `mesh/fs-mesh-catchup-cost.spec.ts` | 2 | coming back does not cost what you missed |

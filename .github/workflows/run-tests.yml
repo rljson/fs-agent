@@ -44,5 +44,6 @@ jobs:
             ${{ runner.os }}-pnpm-
 
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      # Runs the tests too, through the `prebuild` script.
       - run: pnpm build
-      - run: pnpm test
