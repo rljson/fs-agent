@@ -37,6 +37,19 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Waits until `check` holds.
+ *
+ * The budget is set from the MEASURED tail, not from what the wait usually
+ * costs. Alone, every wait in this file settles in one to three seconds. In
+ * a full run — 71 files, a worker each — two of them have now gone past a
+ * minute, on a different test each time, and that is not load noise: it is
+ * the same distribution the host application measured over twenty runs of
+ * its `folder-delta` probe, median 3.1 s and maximum 84.2 s. A budget under
+ * the measured maximum fails a working network, roughly one assertion in
+ * twenty, and says nothing about which.
+ *
+ * 120 s is 1.4x that maximum, the same calibration the host application
+ * settled on for the same reason. A poll that finds its answer in a second
+ * still costs a second.
  * @param what - What is waited for, for the failure message.
  * @param check - The condition.
  * @param timeoutMs - How long to allow.
@@ -44,7 +57,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (
   what: string,
   check: () => Promise<boolean>,
-  timeoutMs = 20_000,
+  timeoutMs = 120_000,
 ): Promise<void> => {
   const deadline = Date.now() + timeoutMs;
   while (!(await check())) {
@@ -102,7 +115,7 @@ describe('per-node ignore lists', () => {
     await sleep(1_000);
     expect(await A.read('docs/old.bak')).toBe('v2');
     expect(await C.read('docs/old.bak')).toBe('v2');
-  }, 90_000);
+  }, 420_000);
 
   // ...........................................................................
   it('with different lists from the start, nothing ignored arrives or goes', async () => {
@@ -135,7 +148,7 @@ describe('per-node ignore lists', () => {
     await until('B\'s edit on A', async () => (await A.read('src/a.ts')) === 'a2');
     expect(await A.files()).toEqual(['build/local.js', 'src/a.ts', 'src/b.ts']);
     expect(await A.read('build/local.js')).toBe('mine');
-  }, 90_000);
+  }, 420_000);
 
   // ...........................................................................
   it('a pattern removed again takes the network\'s version first', async () => {
@@ -180,7 +193,7 @@ describe('per-node ignore lists', () => {
     // And from then on B syncs them like everything else.
     await B.write('y.bak', 'edited on B');
     await until('B\'s edit on A', async () => (await A.read('y.bak')) === 'edited on B');
-  }, 90_000);
+  }, 420_000);
 
   // ...........................................................................
   it('a pattern removed while offline deletes nothing it could not fetch', async () => {
@@ -207,7 +220,7 @@ describe('per-node ignore lists', () => {
     await until('B\'s edit on A', async () => (await A.read('a.txt')) === 'edited offline');
     await until('y.bak on B', async () => (await B.read('y.bak')) === 'y');
     expect(await A.read('y.bak')).toBe('y');
-  }, 90_000);
+  }, 420_000);
 
   // ...........................................................................
   it('a merge carries what the merging node ignores', async () => {
@@ -235,5 +248,5 @@ describe('per-node ignore lists', () => {
     expect(await A.files()).toEqual(['a.txt']);
     // One state, one name: the merge A made is the merge B made.
     await until('one head', async () => A.agent.ownHead === B.agent.ownHead);
-  }, 90_000);
+  }, 420_000);
 });

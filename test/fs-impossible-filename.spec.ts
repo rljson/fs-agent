@@ -229,4 +229,36 @@ describe('F1/D2 — a path the filesystem refuses', () => {
       [IMPOSSIBLE, second].sort(),
     );
   }, 60_000);
+
+  // ...........................................................................
+  // The classifier itself, by code.
+  //
+  // The tests above reach it the honest way, through a real write of a real
+  // impossible name — and on one platform at a time. POSIX raises
+  // `ENAMETOOLONG`; Windows raises `ENOENT`, which `renameOver` turns into
+  // `EINVAL` once it has established that the name, not a missing directory,
+  // is what was refused. So on whichever machine runs the suite, part of the
+  // rule goes unexercised, and a wrong answer in the unexercised part is the
+  // whole defect: a name treated as a passing condition is retried forever.
+  describe('which errors mean the NAME, not the moment', () => {
+    const classify = (code: string | undefined): boolean =>
+      (
+        FsAgent as unknown as { _isImpossiblePath(err: unknown): boolean }
+      )._isImpossiblePath(Object.assign(new Error(code ?? 'x'), { code }));
+
+    it('skips the file for a name the filesystem refuses outright', () => {
+      // One per rule, because a missing one costs a machine rather than a file.
+      for (const code of ['ENAMETOOLONG', 'EINVAL', 'EILSEQ', 'ENOTDIR']) {
+        expect(classify(code), code).toBe(true);
+      }
+    });
+
+    it('retries anything else, and anything it cannot read', () => {
+      // A held file and a vanished parent are both about the MOMENT, and both
+      // come right by themselves.
+      expect(classify('EBUSY')).toBe(false);
+      expect(classify('ENOENT')).toBe(false);
+      expect(classify(undefined)).toBe(false);
+    });
+  });
 });

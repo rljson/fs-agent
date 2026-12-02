@@ -31,9 +31,14 @@ import { createTreesTableCfg, Route } from '@rljson/rljson';
 
 import { mkdir, rm, writeFile } from 'fs/promises';
 import { join } from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FsAgent } from '../src/fs-agent.ts';
+import {
+  ALWAYS_LOG_ABOVE_MS,
+  FsAgent,
+  TIMINGS_LOG_INTERVAL_MS,
+  type StageReport,
+} from '../src/fs-agent.ts';
 import { ORIGIN_FIXTURE } from './origin-fixture.ts';
 import { FsDbAdapter } from '../src/fs-db-adapter.ts';
 
@@ -145,13 +150,59 @@ describe('F5 — per-stage timings', () => {
     await receiver.loadFromDb(db, TREE, ref, target, { cleanTarget: true });
 
     const t = receiver.stageTimings;
-    for (const stage of ['apply.write']) {
+    for (const stage of ['apply.fetch', 'apply.write']) {
       expect(t[stage], `${stage} was never measured: ${JSON.stringify(t)}`)
         .toBeTypeOf('number');
     }
     // The send and receive sides are kept apart, or a reader cannot tell
     // which machine was slow.
     expect(Object.keys(t).some((k) => k.startsWith('apply.'))).toBe(true);
+  }, 60_000);
+
+  // ...........................................................................
+  it('splits the scan into checksumming and storing', async () => {
+    // The two halves a slow scan is made of, and they have different causes:
+    // blob storage behind a disk or a network on one side, the sheer number
+    // of entries on the other. A total over both names neither.
+    await mkdir(join(dir, 'sub'), { recursive: true });
+    for (let i = 0; i < 10; i++) {
+      await writeFile(join(dir, 'sub', `f-${i}.txt`), `${i}`.repeat(20_000));
+    }
+    const agent = new FsAgent(dir, new BsMem(), ORIGIN_FIXTURE);
+    agents.push(agent);
+    await agent.extract();
+
+    const t = agent.stageTimings;
+    for (const stage of ['push.scan', 'push.hash', 'push.store']) {
+      expect(t[stage], `${stage} was never measured: ${JSON.stringify(t)}`)
+        .toBeTypeOf('number');
+    }
+    // Both lie INSIDE the scan. A part that came out larger than the whole
+    // would mean they are being measured in different places.
+    expect(t['push.hash']).toBeLessThanOrEqual(t['push.scan'] + 1);
+    expect(t['push.store']).toBeLessThanOrEqual(t['push.scan'] + 1);
+  }, 60_000);
+
+  // ...........................................................................
+  it('drops a stage the newest cycle never ran', async () => {
+    // A scan that reads no file stores nothing. Carrying the previous scan's
+    // figure forward would leave a number standing that this cycle never
+    // spent — and every budget derived from it would be derived from a run
+    // that already finished.
+    await writeFile(join(dir, 'a.txt'), 'a'.repeat(20_000));
+    const agent = new FsAgent(dir, new BsMem(), ORIGIN_FIXTURE);
+    agents.push(agent);
+    await agent.extract();
+    expect(agent.stageTimings['push.store']).toBeTypeOf('number');
+
+    await rm(join(dir, 'a.txt'));
+    await agent.extract();
+
+    const t = agent.stageTimings;
+    expect(t['push.store'], JSON.stringify(t)).toBeUndefined();
+    // The scan itself still ran, and still hashed the folder it found.
+    expect(t['push.scan']).toBeTypeOf('number');
+    expect(t['push.hash']).toBeTypeOf('number');
   }, 60_000);
 
   // ...........................................................................
@@ -175,5 +226,173 @@ describe('F5 — per-stage timings', () => {
     // Not the sum of the two — which is what an accumulating counter would
     // give, and would make every later cycle look worse than it was.
     expect(afterTiny).toBeLessThanOrEqual(afterBig + 1);
+  }, 60_000);
+
+  // ...........................................................................
+  it('hands every finished apply to the host that asked for it', async () => {
+    // The figures are only worth measuring if something can read them. A host
+    // — an E2E suite, a running fleet — gets them without this package
+    // deciding where they belong.
+    const reports: StageReport[] = [];
+    const bs = new BsMem();
+
+    const source = join(dir, 'source');
+    await mkdir(source, { recursive: true });
+    await writeFile(join(source, 'f.txt'), 'f'.repeat(5_000));
+    const sender = new FsAgent(source, bs, ORIGIN_FIXTURE);
+    agents.push(sender);
+    const tree = await sender.extract();
+
+    const target = join(dir, 'target');
+    await mkdir(target, { recursive: true });
+    const receiver = new FsAgent(target, bs, {
+      ...ORIGIN_FIXTURE,
+      onTimings: (report) => reports.push(report),
+    });
+    agents.push(receiver);
+    await receiver.restore(tree, target, { cleanTarget: true });
+
+    expect(reports.length, JSON.stringify(reports)).toBe(1);
+    const [report] = reports;
+    expect(report.side).toBe('apply');
+    expect(report.totalMs).toBeTypeOf('number');
+    // Whole milliseconds: these numbers are read by people and compared with
+    // budgets, and a fraction of a millisecond is noise in both.
+    expect(Number.isInteger(report.totalMs)).toBe(true);
+    expect(Object.keys(report.stages)).toContain('apply.write');
+    for (const ms of Object.values(report.stages)) {
+      expect(Number.isInteger(ms)).toBe(true);
+    }
+  }, 60_000);
+
+  // ...........................................................................
+  it('does not let a host that throws take the sync down', async () => {
+    // The figures are a diagnostic; the folder is the work. A reporting
+    // callback that fails must not cost the restore it was reporting on.
+    await writeFile(join(dir, 'f.txt'), 'f');
+    const bs = new BsMem();
+    const sender = new FsAgent(dir, bs, ORIGIN_FIXTURE);
+    agents.push(sender);
+    const tree = await sender.extract();
+
+    const target = join(dir, 'target');
+    await mkdir(target, { recursive: true });
+    const receiver = new FsAgent(target, bs, {
+      ...ORIGIN_FIXTURE,
+      onTimings: () => {
+        throw new Error('the host cannot cope with numbers');
+      },
+    });
+    agents.push(receiver);
+
+    await expect(
+      receiver.restore(tree, target, { cleanTarget: true }),
+    ).resolves.toBeUndefined();
+  }, 60_000);
+
+  // ...........................................................................
+  it('keeps the built-in line off unless it is asked for', async () => {
+    // A package that writes to someone's console uninvited is a package that
+    // gets its output filtered out, and with it everything worth reading.
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      await writeFile(join(dir, 'f.txt'), 'f');
+      const bs = new BsMem();
+      const sender = new FsAgent(dir, bs, ORIGIN_FIXTURE);
+      agents.push(sender);
+      const tree = await sender.extract();
+
+      const target = join(dir, 'target');
+      await mkdir(target, { recursive: true });
+      const quiet = new FsAgent(target, bs, ORIGIN_FIXTURE);
+      agents.push(quiet);
+      await quiet.restore(tree, target, { cleanTarget: true });
+      expect(info).not.toHaveBeenCalled();
+
+      const loud = new FsAgent(target, bs, {
+        ...ORIGIN_FIXTURE,
+        logTimings: true,
+        logName: 'LOUD',
+      });
+      agents.push(loud);
+      await loud.restore(tree, target, { cleanTarget: true });
+      expect(info).toHaveBeenCalledTimes(1);
+      const [line] = info.mock.calls[0] as [string];
+      expect(line).toContain('[FsAgent LOUD]');
+      expect(line).toContain('apply');
+      expect(line).toContain('apply.write=');
+    } finally {
+      info.mockRestore();
+    }
+  }, 60_000);
+
+  // ...........................................................................
+  it('rate-limits the line, and never drops a slow cycle', async () => {
+    // "Full-Log darf nicht das gesamte System ausknocken." A busy folder
+    // finishes a cycle every few milliseconds, and a line each costs more
+    // than the sync it describes — but the slow cycle is the whole reason
+    // anyone turned the log on, so it is never the one held back.
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      await writeFile(join(dir, 'f.txt'), 'f');
+      const bs = new BsMem();
+      const sender = new FsAgent(dir, bs, ORIGIN_FIXTURE);
+      agents.push(sender);
+      const tree = await sender.extract();
+
+      const target = join(dir, 'target');
+      await mkdir(target, { recursive: true });
+      const agent = new FsAgent(target, bs, {
+        ...ORIGIN_FIXTURE,
+        logTimings: true,
+      });
+      agents.push(agent);
+
+      // Four applies back to back, well inside one interval.
+      for (let i = 0; i < 4; i++) {
+        await agent.restore(tree, target, { cleanTarget: true });
+      }
+      expect(TIMINGS_LOG_INTERVAL_MS).toBeGreaterThan(0);
+      expect(info).toHaveBeenCalledTimes(1);
+
+      // A cycle over the threshold goes out whatever the limit says.
+      const slow = agent as unknown as {
+        _reportTimings: (
+          side: 'apply',
+          startedAt: number,
+          stages: readonly string[],
+        ) => void;
+      };
+      slow._reportTimings(
+        'apply',
+        performance.now() - (ALWAYS_LOG_ABOVE_MS + 500),
+        ['apply.write'],
+      );
+      expect(info).toHaveBeenCalledTimes(2);
+
+      // And a cycle that measured no stage at all says so cleanly. A
+      // reannounce does no scanning, so there is nothing to break down, and
+      // a line ending in a dangling "— " is the kind of detail that makes
+      // somebody distrust the numbers beside it.
+      info.mockClear();
+      (
+        slow as unknown as {
+          _reportTimings: (
+            side: 'push',
+            startedAt: number,
+            stages: readonly string[],
+          ) => void;
+        }
+      )._reportTimings(
+        'push',
+        performance.now() - (ALWAYS_LOG_ABOVE_MS + 500),
+        [],
+      );
+      const line = String(info.mock.calls[0]?.[0]);
+      expect(line).toContain('push');
+      expect(line, 'a breakdown dash with nothing after it').not.toContain('—');
+    } finally {
+      info.mockRestore();
+    }
   }, 60_000);
 });

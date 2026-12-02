@@ -274,6 +274,43 @@ export class FsScanner {
   private _treeStartedAt = 0;
 
   /**
+   * What the parts of the LAST scan cost, in milliseconds.
+   *
+   * Cleared at the start of every scan, so a reader always sees the cycle it
+   * is asking about rather than a total that only ever grows. A part that
+   * does not appear did not run — a scan over an unchanged folder stores no
+   * blob, and reporting that as `0` would read as "instant" instead of "not
+   * done".
+   *
+   * Fractional: one tree node hashes in well under a millisecond, and a
+   * counter that rounded each node to an integer would stay at zero over a
+   * hundred thousand of them.
+   */
+  private _stageMs: Record<string, number> = {};
+
+  /**
+   * Adds what one part of the scan just cost to {@link _stageMs}.
+   * @param stage - The part's name, as {@link stageTimings} reports it.
+   * @param startedAt - Its `performance.now()` reading from before the work.
+   */
+  private _accumulate(stage: string, startedAt: number): void {
+    this._stageMs[stage] = (this._stageMs[stage] ?? 0) + (performance.now() - startedAt);
+  }
+
+  /**
+   * What each part of the last scan cost, in milliseconds.
+   *
+   * `push.store` is reading a changed file and handing its bytes to blob
+   * storage, `push.hash` is checksumming the tree nodes that describe the
+   * folder. Both lie INSIDE the scan an agent reports as `push.scan`; what
+   * the three do not account for is walking the directories and stat'ing
+   * their entries.
+   */
+  get stageTimings(): Readonly<Record<string, number>> {
+    return { ...this._stageMs };
+  }
+
+  /**
    * Large files whose size this scanner has seen but not yet seen settle.
    *
    * path → the size observed last time. A file leaves the map the scan after
@@ -457,6 +494,7 @@ export class FsScanner {
     // and nothing is ever published. Twelve tests at once, which is at least a
     // loud way to fail.
     this._unsettledDuringScan = [];
+    this._stageMs = {};
     this._scanStartedAt = Date.now();
     let rootTree;
     try {
@@ -470,7 +508,9 @@ export class FsScanner {
     /* v8 ignore stop -- @preserve */
 
     // Hash root tree in place (content-addressed by JSON)
+    const rootHashStartedAt = performance.now();
     hip(rootTree);
+    this._accumulate('push.hash', rootHashStartedAt);
     const rootHashStr = rootTree._hash as string;
 
     /* v8 ignore if -- @preserve */
@@ -625,7 +665,9 @@ export class FsScanner {
           childTrees.push(childTree);
 
           // Hash directory tree node in place (JSON hash, NOT stored in Bs)
+          const dirHashStartedAt = performance.now();
           hip(childTree);
+          this._accumulate('push.hash', dirHashStartedAt);
           const childHashStr = childTree._hash as string;
 
           // Add child tree to map
@@ -859,6 +901,12 @@ export class FsScanner {
             this._locked.delete(childRelPath);
 
             let blobProps;
+            // Timed as `push.store`, summed over every file this scan reads:
+            // the bytes off the disk, their checksum, and the write into blob
+            // storage. On a folder whose files barely change this stays near
+            // zero while `push.scan` does not — which is the difference
+            // between a slow disk and a large directory tree.
+            const storeStartedAt = performance.now();
             try {
               blobProps = await storeFileAsBlob(
                 this._bs,
@@ -876,6 +924,10 @@ export class FsScanner {
               // closes the handle itself once the stream is fully read and a
               // second close resolves rather than throwing.
               await handle.close();
+              // In the `finally`, so a file that failed to store still shows
+              // what it cost: a store that throws after a long read is
+              // exactly the case a reader needs to see.
+              this._accumulate('push.store', storeStartedAt);
             }
 
             if (!blobProps || !blobProps.blobId) {
@@ -973,7 +1025,9 @@ export class FsScanner {
           childTrees.push(fileTree);
 
           // Hash file tree node in place (JSON hash, NOT stored in Bs)
+          const fileHashStartedAt = performance.now();
           hip(fileTree);
+          this._accumulate('push.hash', fileHashStartedAt);
           const fileTreeHashStr = fileTree._hash as string;
 
           // Add file tree to map
