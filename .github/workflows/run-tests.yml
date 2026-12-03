@@ -14,6 +14,11 @@ jobs:
   build:
     name: Build and Test
     runs-on: ubuntu-latest
+    # One test file at a time: tests with real timers, sockets or servers
+    # starve each other on a hosted runner. Locally the files run in
+    # parallel.
+    env:
+      VITEST_MAX_WORKERS: 1
 
     strategy:
       matrix:
@@ -44,5 +49,6 @@ jobs:
             ${{ runner.os }}-pnpm-
 
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      # Runs the tests too, through the `prebuild` script.
       - run: pnpm build
-      - run: pnpm test

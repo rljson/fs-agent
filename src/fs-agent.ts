@@ -144,8 +144,8 @@ export interface FsAgentOptions {
    * **Off by default, deliberately.** It changes what a node says in its first
    * seconds, which is the class of change this package has reverted four times
    * for being shipped on reasoning. It is proven at the mesh tier
-   * (`fs-mesh-matrix.spec.ts`, `J4+J5`) and belongs on after an integration
-   * run — see `README.architecture.md`, "Joining a Network".
+   * (`fs-mesh-matrix-join.spec.ts`, `J4+J5`) and belongs on after an
+   * integration run — see `README.architecture.md`, "Joining a Network".
    */
   joinWaitMs?: number;
 
