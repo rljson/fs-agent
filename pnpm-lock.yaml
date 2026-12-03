@@ -9,23 +9,23 @@ importers:
   .:
     dependencies:
       '@rljson/bs':
-        specifier: 0.1.3
-        version: 0.1.3
+        specifier: 0.1.4
+        version: 0.1.4
       '@rljson/db':
-        specifier: 0.1.6
-        version: 0.1.6
+        specifier: 0.3.1
+        version: 0.3.1
       '@rljson/hash':
         specifier: 0.0.22
         version: 0.0.22
       '@rljson/io':
-        specifier: 0.0.90
-        version: 0.0.90
+        specifier: 0.0.92
+        version: 0.0.92
       '@rljson/json':
         specifier: 0.0.23
         version: 0.0.23
       '@rljson/rljson':
-        specifier: 0.0.91
-        version: 0.0.91
+        specifier: 0.0.92
+        version: 0.0.92
       socket.io:
         specifier: ^4.8.4
         version: 4.8.4
@@ -37,8 +37,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0
       '@rljson/server':
-        specifier: 0.4.0
-        version: 0.4.0
+        specifier: 0.5.1
+        version: 0.5.1
       '@tssuite/helix-js':
         specifier: 0.9.0
         version: 0.9.0
@@ -61,14 +61,14 @@ importers:
         specifier: ~10.16.0
         version: 10.16.0
       eslint-plugin-jsdoc:
-        specifier: ^65.6.1
-        version: 65.6.1(eslint@10.16.0)(typescript@6.0.3)
+        specifier: ^65.6.3
+        version: 65.6.3(eslint@10.16.0)(typescript@6.0.3)
       eslint-plugin-tsdoc:
         specifier: ^0.5.4
         version: 0.5.4(eslint@10.16.0)(typescript@6.0.3)
       globals:
-        specifier: ^17.14.0
-        version: 17.14.0
+        specifier: ^17.15.0
+        version: 17.15.0
       jsdoc:
         specifier: ^4.0.5
         version: 4.0.5
@@ -82,20 +82,20 @@ importers:
         specifier: ^8.74.0
         version: 8.74.0(eslint@10.16.0)(typescript@6.0.3)
       vite:
-        specifier: ^8.4.0
-        version: 8.4.0(@types/node@26.6.11)(esbuild@0.27.3)
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.27.3)
       vite-node:
         specifier: ^6.0.0
         version: 6.0.0(@types/node@26.6.11)(esbuild@0.27.3)
       vite-plugin-dts:
         specifier: ^5.1.2
-        version: 5.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.3.4)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3))
+        version: 5.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.3.4)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3))
       vite-tsconfig-paths:
         specifier: ^6.1.1
-        version: 6.1.1(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3))
+        version: 6.1.1(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3))
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3))
+        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3))
 
 packages:
 
@@ -146,8 +146,8 @@ packages:
     resolution: {integrity: sha512-K8M2b2ixqOiF5B+qYJIWIznFtvbD8biX2mj31pXmXAaTRUUd2x6anAFZk4GVGXz7sX9tOkx+z6TaQc/paeVCeg==}
     engines: {node: ^22.16.0 || >=24.0.0}
 
-  '@es-joy/jsdoccomment@1.2.3':
-    resolution: {integrity: sha512-n9wKdGNyQlzDIzudVtVdz2cb4c/jJPSC9BsE/lq4HGSVLHUsQf+HuODhFFqF6oe1YLZpuvlQSHwgu6NKYCGw7A==}
+  '@es-joy/jsdoccomment@1.2.4':
+    resolution: {integrity: sha512-aCFLuIdLW25lsNz1XGxc3NdT0HNJLH67iSkTyBwR5sZv/4mHWKjIhsc2lzA4OrQHDMvAHqKWCdVXcb9HVnEpOQ==}
     engines: {node: ^22.22.2 || >=24.15.0}
 
   '@es-joy/resolve.exports@1.2.0':
@@ -447,12 +447,12 @@ packages:
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
 
-  '@rljson/bs@0.1.3':
-    resolution: {integrity: sha512-BD7RSM4UzCV53CcwscNFecxFx6wEarOQbOuFik2iPZoEEJCDXAkScxRS1DaGhNYmTzyADn3tB82/mnIAVRFhzA==}
+  '@rljson/bs@0.1.4':
+    resolution: {integrity: sha512-Rfa0ODdHPvcbehOvHSWDzbLoP/AiJXWSbnwa0Okn9LpazoFy2v+UANXzmmoNJoOAkcj8FVoWE6pd/oat8J0avg==}
     engines: {node: '>=22.14.0'}
 
-  '@rljson/db@0.1.6':
-    resolution: {integrity: sha512-lKPwCVYukT1qBXniac/+lAC1jWiCXCzJcOoSNYUP1FUGIX9cdpEnxDNbvKCyUv6AQxNrAlGsy9p43yYGCTkXwg==}
+  '@rljson/db@0.3.1':
+    resolution: {integrity: sha512-hgRR8J4PLFm5VMNCrmUe3RX9ZM0jZT5QYgGIbOKQaAPDXFxmFsPAWAYQN8s9hysSXj3pgEJ3pQ1aCN2scCqaMg==}
     engines: {node: '>=22.14.0'}
 
   '@rljson/dna-rljson@0.4.0':
@@ -463,8 +463,8 @@ packages:
     resolution: {integrity: sha512-TP9TPKeE4ksyRy4q7EUOyETLrqH9Vbk7PzT8nCosDV6d8p+17TwPlL2tPqDqchBzSvKy8cRB9az7oZ27L6i9kg==}
     engines: {node: '>=22.14.0'}
 
-  '@rljson/io@0.0.90':
-    resolution: {integrity: sha512-4TTmTv79l5CKkAt6c4NW6NkC35TvGTpfnxgaYTmy2Xi58K0o62fA2i7Fqo3pXIF0U59aaPUt34zO9VnSwNCZQw==}
+  '@rljson/io@0.0.92':
+    resolution: {integrity: sha512-BjCjZXFrHJMOuaiu+My8ForT5u5iuZrfYUmBMOCRlKWQvzzfwkZQ/KnMOd6CkA6XUtpqdIByAdsJ6w25ZXO8jA==}
     engines: {node: '>=22.14.0'}
 
   '@rljson/is-ready@0.0.22':
@@ -479,16 +479,16 @@ packages:
     resolution: {integrity: sha512-sJ7mqtPq0TijcmOBUk3O+EVNYIDtfZYmfRkhTy1HUd8E1dgNs++V3is4VL2yuHvjB3An1+1SJmGc0mgpj2VS7Q==}
     engines: {node: '>=22.14.0'}
 
-  '@rljson/rljson@0.0.91':
-    resolution: {integrity: sha512-vGdxit1sVYCnYlzVl7Oe7po+XjGJKOzUP/GinStM66BkVr8DuxWC53uJfzGGrliNNBx3Dcd1rWpinnk2x8eHnw==}
+  '@rljson/rljson@0.0.92':
+    resolution: {integrity: sha512-Blg/40E3jQl4fg8n9V/6rj17+SnyCjdpd/Z2OkDe1qcMxL7HEoHg09q9EoL+WlkGImGFm4gzDsWteMdr790EEQ==}
     engines: {node: '>=22.14.0'}
 
-  '@rljson/server@0.4.0':
-    resolution: {integrity: sha512-Hjv8EIXwuxV0XztXxr/ZscMZXfzqLPtSQy+xz8m2bFUWG4VHDbR9lFK7meHJFkK6DCqzNjxqpgiVZWnxMXeU4g==}
+  '@rljson/server@0.5.1':
+    resolution: {integrity: sha512-ivZlXgvQKaru2iLzbZW8tKkiZd/lRbDG7FXoGF969gVbDvpE03j+WX0RjtwCCtgdVWhHb3ja7BxEXg0CXswJLw==}
     engines: {node: '>=22.14.0'}
 
-  '@rljson/validate@0.0.17':
-    resolution: {integrity: sha512-KXrk/C2Niqq+62KZUS8jQjUIjCREBE3SvwCV3iQMW2xPaahDkYv3Cj4oFuQ3jXJDyzrymo9HvrIo/qjZcayGbQ==}
+  '@rljson/validate@0.0.19':
+    resolution: {integrity: sha512-ZshBnXHoQmzsbJ8i8KzWlAiQyg85RtC8/91mTOAxoWqEJ07CiabYLdLnzp/49yCtafCbIAS0Jm3zwUmRTaz6+w==}
     engines: {node: '>=22.14.0'}
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
@@ -1127,8 +1127,8 @@ packages:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
 
-  eslint-plugin-jsdoc@65.6.1:
-    resolution: {integrity: sha512-6+vlwJD6fjKKlfNa4vSEx6BriKvLpIzb0Q3+pYyTA37TocA5fHk5NCdVESIZHaq0Fv1va9+NHYTkGWok+IJdtw==}
+  eslint-plugin-jsdoc@65.6.3:
+    resolution: {integrity: sha512-BiAoLdbApJdXcPInJKwFM/eHng4+OpQ3fGzXME0pJihMWBYfX9HGa2N0YM9thjmckaMxCoS+/0EE9rpfWAN7vA==}
     engines: {node: ^22.22.2 || >=24.15.0}
     peerDependencies:
       eslint: ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0
@@ -1261,8 +1261,8 @@ packages:
   glob-to-regexp@0.4.1:
     resolution: {integrity: sha512-lkX1HJXwyMcprw/5YUZc2s7DrpAiHB21/V+E1rHUrVNokkvB6bqMzT0VfV6/86ZNabt1k14YOIaT7nDvOX3Iiw==}
 
-  globals@17.14.0:
-    resolution: {integrity: sha512-UtdkTVyAJePQv0J2M9Xe4L0ruNSDV314XiIJsADI2Zf40bcdAonE/D/OhAU8AT99oij9mhLByb+NvA3QWZYgCg==}
+  globals@17.15.0:
+    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
     engines: {node: '>=18'}
 
   globrex@0.1.2:
@@ -1921,8 +1921,8 @@ packages:
     peerDependencies:
       vite: '*'
 
-  vite@8.4.0:
-    resolution: {integrity: sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==}
+  vite@8.4.1:
+    resolution: {integrity: sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -2117,7 +2117,7 @@ snapshots:
     dependencies:
       '@es-joy/estraverse': 7.1.1
       '@es-joy/esutils': 3.0.0
-      '@es-joy/jsdoccomment': 1.2.3
+      '@es-joy/jsdoccomment': 1.2.4
       '@types/estree': 1.0.11
       esprima: 4.0.1
       optionator: 0.9.4
@@ -2130,7 +2130,7 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.11
 
-  '@es-joy/jsdoccomment@1.2.3':
+  '@es-joy/jsdoccomment@1.2.4':
     dependencies:
       '@types/estree': 1.0.11
       '@typescript-eslint/types': 8.74.0
@@ -2362,19 +2362,19 @@ snapshots:
 
   '@oxc-project/types@0.160.0': {}
 
-  '@rljson/bs@0.1.3':
+  '@rljson/bs@0.1.4':
     dependencies:
       '@rljson/hash': 0.0.22
       '@rljson/json': 0.0.23
-      '@rljson/rljson': 0.0.91
+      '@rljson/rljson': 0.0.92
 
-  '@rljson/db@0.1.6':
+  '@rljson/db@0.3.1':
     dependencies:
       '@rljson/hash': 0.0.22
-      '@rljson/io': 0.0.90
+      '@rljson/io': 0.0.92
       '@rljson/json': 0.0.23
-      '@rljson/rljson': 0.0.91
-      '@rljson/validate': 0.0.17
+      '@rljson/rljson': 0.0.92
+      '@rljson/validate': 0.0.19
       filtrex: 3.1.0
       object-traversal: 1.0.1
 
@@ -2393,13 +2393,13 @@ snapshots:
     dependencies:
       '@rljson/json': 0.0.23
 
-  '@rljson/io@0.0.90':
+  '@rljson/io@0.0.92':
     dependencies:
       '@rljson/hash': 0.0.22
       '@rljson/is-ready': 0.0.22
       '@rljson/json': 0.0.23
-      '@rljson/rljson': 0.0.91
-      '@rljson/validate': 0.0.17
+      '@rljson/rljson': 0.0.92
+      '@rljson/validate': 0.0.19
 
   '@rljson/is-ready@0.0.22': {}
 
@@ -2407,27 +2407,27 @@ snapshots:
 
   '@rljson/network@0.0.29': {}
 
-  '@rljson/rljson@0.0.91':
+  '@rljson/rljson@0.0.92':
     dependencies:
       '@rljson/hash': 0.0.22
       '@rljson/json': 0.0.23
       nanoid: 6.0.2
 
-  '@rljson/server@0.4.0':
+  '@rljson/server@0.5.1':
     dependencies:
-      '@rljson/bs': 0.1.3
-      '@rljson/db': 0.1.6
+      '@rljson/bs': 0.1.4
+      '@rljson/db': 0.3.1
       '@rljson/hash': 0.0.22
-      '@rljson/io': 0.0.90
+      '@rljson/io': 0.0.92
       '@rljson/json': 0.0.23
       '@rljson/network': 0.0.29
-      '@rljson/rljson': 0.0.91
+      '@rljson/rljson': 0.0.92
 
-  '@rljson/validate@0.0.17':
+  '@rljson/validate@0.0.19':
     dependencies:
       '@rljson/hash': 0.0.22
       '@rljson/json': 0.0.23
-      '@rljson/rljson': 0.0.91
+      '@rljson/rljson': 0.0.92
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true
@@ -2812,7 +2812,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3))
+      vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3))
 
   '@vitest/istanbul-lib-coverage@2.1.1': {}
 
@@ -2820,14 +2820,14 @@ snapshots:
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.1.1
 
-  '@vitest/mocker@5.1.2(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3))':
+  '@vitest/mocker@5.1.2(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.4.0(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.1(@types/node@26.6.11)(esbuild@0.27.3)
 
   '@vitest/spy@5.1.2': {}
 
@@ -3040,10 +3040,10 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-plugin-jsdoc@65.6.1(eslint@10.16.0)(typescript@6.0.3):
+  eslint-plugin-jsdoc@65.6.3(eslint@10.16.0)(typescript@6.0.3):
     dependencies:
       '@es-joy/escodegen': 5.0.1
-      '@es-joy/jsdoccomment': 1.2.3
+      '@es-joy/jsdoccomment': 1.2.4
       '@es-joy/resolve.exports': 1.2.0
       '@typescript-eslint/utils': 8.74.0(eslint@10.16.0)(typescript@6.0.3)
       are-docs-informative: 0.1.2
@@ -3201,7 +3201,7 @@ snapshots:
 
   glob-to-regexp@0.4.1: {}
 
-  globals@17.14.0: {}
+  globals@17.15.0: {}
 
   globrex@0.1.2: {}
 
@@ -3789,7 +3789,7 @@ snapshots:
   universalify@2.0.1:
     optional: true
 
-  unplugin-dts@1.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.3.4)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3)):
+  unplugin-dts@1.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.3.4)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3)):
     dependencies:
       '@rollup/pluginutils': 5.5.1(rollup@4.59.0)
       '@volar/typescript': 2.4.31(typescript@6.0.3)
@@ -3806,7 +3806,7 @@ snapshots:
       esbuild: 0.27.3
       rolldown: 1.3.4
       rollup: 4.59.0
-      vite: 8.4.0(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.1(@types/node@26.6.11)(esbuild@0.27.3)
     transitivePeerDependencies:
       - supports-color
 
@@ -3834,7 +3834,7 @@ snapshots:
       es-module-lexer: 2.3.2
       obug: 2.2.1
       pathe: 2.0.3
-      vite: 8.4.0(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.1(@types/node@26.6.11)(esbuild@0.27.3)
     transitivePeerDependencies:
       - '@types/node'
       - '@vitejs/devtools'
@@ -3849,13 +3849,13 @@ snapshots:
       - tsx
       - yaml
 
-  vite-plugin-dts@5.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.3.4)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3)):
+  vite-plugin-dts@5.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.3.4)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3)):
     dependencies:
-      unplugin-dts: 1.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.3.4)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3))
+      unplugin-dts: 1.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.3.4)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3))
     optionalDependencies:
       '@microsoft/api-extractor': 7.57.6(@types/node@26.6.11)
       rollup: 4.59.0
-      vite: 8.4.0(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.1(@types/node@26.6.11)(esbuild@0.27.3)
     transitivePeerDependencies:
       - '@rspack/core'
       - '@vue/language-core'
@@ -3865,17 +3865,17 @@ snapshots:
       - typescript
       - webpack
 
-  vite-tsconfig-paths@6.1.1(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3)):
+  vite-tsconfig-paths@6.1.1(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3)):
     dependencies:
       debug: 4.4.3
       globrex: 0.1.2
       tsconfck: 3.1.6(typescript@6.0.3)
-      vite: 8.4.0(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.1(@types/node@26.6.11)(esbuild@0.27.3)
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3):
+  vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -3888,10 +3888,10 @@ snapshots:
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3)):
+  vitest@5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.0(@types/node@26.6.11)(esbuild@0.27.3))
+      '@vitest/mocker': 5.1.2(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.3))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -3902,7 +3902,7 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.4.0
       tinyglobby: 0.2.17
-      vite: 8.4.0(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.1(@types/node@26.6.11)(esbuild@0.27.3)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 26.6.11
