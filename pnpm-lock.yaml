@@ -4,28 +4,22 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  '@rljson/bs': link:./.gg/ts_links/@rljson/bs
-  '@rljson/db': link:./.gg/ts_links/@rljson/db
-  '@rljson/io': link:./.gg/ts_links/@rljson/io
-  '@rljson/server': link:./.gg/ts_links/@rljson/server
-
 importers:
 
   .:
     dependencies:
       '@rljson/bs':
-        specifier: link:.gg/ts_links/@rljson/bs
-        version: link:.gg/ts_links/@rljson/bs
+        specifier: 0.1.4
+        version: 0.1.4
       '@rljson/db':
-        specifier: link:.gg/ts_links/@rljson/db
-        version: link:.gg/ts_links/@rljson/db
+        specifier: 0.3.1
+        version: 0.3.1
       '@rljson/hash':
         specifier: 0.0.22
         version: 0.0.22
       '@rljson/io':
-        specifier: link:.gg/ts_links/@rljson/io
-        version: link:.gg/ts_links/@rljson/io
+        specifier: 0.0.92
+        version: 0.0.92
       '@rljson/json':
         specifier: 0.0.23
         version: 0.0.23
@@ -43,8 +37,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0
       '@rljson/server':
-        specifier: link:.gg/ts_links/@rljson/server
-        version: link:.gg/ts_links/@rljson/server
+        specifier: 0.5.1
+        version: 0.5.1
       '@tssuite/helix-js':
         specifier: 0.9.0
         version: 0.9.0
@@ -108,25 +102,25 @@ importers:
 
 packages:
 
-  '@babel/code-frame@7.29.7':
-    resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
+  '@babel/code-frame@7.29.17':
+    resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/helper-string-parser@7.29.15':
-    resolution: {integrity: sha512-C2FuapQ2Kh1OnVHAoLi5rD3GBJ8COb9Q609T6HEpLqaBAo560PDP5OxBE5dCI/h951MBO/+bCUYU5SZ+8ZlV+w==}
+  '@babel/helper-string-parser@7.29.17':
+    resolution: {integrity: sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/helper-validator-identifier@7.29.7':
-    resolution: {integrity: sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==}
+  '@babel/helper-validator-identifier@7.29.17':
+    resolution: {integrity: sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/parser@7.29.15':
-    resolution: {integrity: sha512-RpKWyisHoP81twtSCgmE02iU0RnPcq1DN5bBEbpUePrjA9Q3wXhufnCJrrayPpoZieqFh3zyZQqwtSK0gGccRA==}
+  '@babel/parser@7.29.17':
+    resolution: {integrity: sha512-I+0olVqWMm9bimQJc/5B3jn1nivNDXtnMtDVs07XdHzZLcWa2N/mlCTPmAsQg95QcKoXSuFD2Yz4fwdtoyk7DQ==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  '@babel/types@7.29.15':
-    resolution: {integrity: sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ==}
+  '@babel/types@7.29.17':
+    resolution: {integrity: sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q==}
     engines: {node: '>=6.9.0'}
 
   '@bcoe/v8-coverage@1.0.2':
@@ -357,8 +351,8 @@ packages:
     resolution: {integrity: sha512-M+uFJ0gOFtaEKJH8UfL+GOKRj/XBctKAM0+bNWRFwZUqHmqQUP24xPhQ4HzNQ+dKZldU41zi1/5k3hnnHfW3AA==}
     engines: {node: '>=22'}
 
-  '@ggdna/dna-gg@2.0.0':
-    resolution: {integrity: sha512-tSbH7rJTHgL/2y85wUcuzvkx4HVzwiqFLVACFrJ9t59ZcDfZjs37Ze3alszsnmxKJz74sf7cIM4U181li6bBXA==}
+  '@ggdna/dna-gg@2.1.0':
+    resolution: {integrity: sha512-uiS4rPyIbSDQw+wIDVeXXOuyy+fHz62tMSHnkoC0O2c/gZLtEEUV4fBCGH/ogsVZMR7VERNs20Gu3q86uSTyBg==}
     engines: {node: '>=26'}
 
   '@ggdna/dna-github@0.3.0':
@@ -456,6 +450,14 @@ packages:
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
 
+  '@rljson/bs@0.1.4':
+    resolution: {integrity: sha512-Rfa0ODdHPvcbehOvHSWDzbLoP/AiJXWSbnwa0Okn9LpazoFy2v+UANXzmmoNJoOAkcj8FVoWE6pd/oat8J0avg==}
+    engines: {node: '>=22.14.0'}
+
+  '@rljson/db@0.3.1':
+    resolution: {integrity: sha512-hgRR8J4PLFm5VMNCrmUe3RX9ZM0jZT5QYgGIbOKQaAPDXFxmFsPAWAYQN8s9hysSXj3pgEJ3pQ1aCN2scCqaMg==}
+    engines: {node: '>=22.14.0'}
+
   '@rljson/dna-rljson@0.4.0':
     resolution: {integrity: sha512-w5RpVjRv0719GBvotxmmMLyMgLF2UApbJx03ElkITJspjA9Prtf1y/mpPY3AqGpv0+q4UmxKesDUKRcGZpHGLA==}
     engines: {node: '>=22'}
@@ -464,12 +466,32 @@ packages:
     resolution: {integrity: sha512-TP9TPKeE4ksyRy4q7EUOyETLrqH9Vbk7PzT8nCosDV6d8p+17TwPlL2tPqDqchBzSvKy8cRB9az7oZ27L6i9kg==}
     engines: {node: '>=22.14.0'}
 
+  '@rljson/io@0.0.92':
+    resolution: {integrity: sha512-BjCjZXFrHJMOuaiu+My8ForT5u5iuZrfYUmBMOCRlKWQvzzfwkZQ/KnMOd6CkA6XUtpqdIByAdsJ6w25ZXO8jA==}
+    engines: {node: '>=22.14.0'}
+
+  '@rljson/is-ready@0.0.22':
+    resolution: {integrity: sha512-y8kvC7AZRnj3g1h4ABehhNEVbjxMtjKJZJEPT4/NESF2BtYKpXX5DVRJnbL+YMwSJoXVVklhQMzWDmRqvtcOtA==}
+    engines: {node: '>=22.14.0'}
+
   '@rljson/json@0.0.23':
     resolution: {integrity: sha512-ViYo8zx0z/SomjpS2f+xK+tS7HTwZI1HzRarHpXO3spVjpaF+GKCa7HgDXoV/Wc+zsliDzo8wz7S5NFb0yZaow==}
     engines: {node: '>=22.14.0'}
 
+  '@rljson/network@0.0.29':
+    resolution: {integrity: sha512-sJ7mqtPq0TijcmOBUk3O+EVNYIDtfZYmfRkhTy1HUd8E1dgNs++V3is4VL2yuHvjB3An1+1SJmGc0mgpj2VS7Q==}
+    engines: {node: '>=22.14.0'}
+
   '@rljson/rljson@0.0.92':
     resolution: {integrity: sha512-Blg/40E3jQl4fg8n9V/6rj17+SnyCjdpd/Z2OkDe1qcMxL7HEoHg09q9EoL+WlkGImGFm4gzDsWteMdr790EEQ==}
+    engines: {node: '>=22.14.0'}
+
+  '@rljson/server@0.5.1':
+    resolution: {integrity: sha512-ivZlXgvQKaru2iLzbZW8tKkiZd/lRbDG7FXoGF969gVbDvpE03j+WX0RjtwCCtgdVWhHb3ja7BxEXg0CXswJLw==}
+    engines: {node: '>=22.14.0'}
+
+  '@rljson/validate@0.0.19':
+    resolution: {integrity: sha512-ZshBnXHoQmzsbJ8i8KzWlAiQyg85RtC8/91mTOAxoWqEJ07CiabYLdLnzp/49yCtafCbIAS0Jm3zwUmRTaz6+w==}
     engines: {node: '>=22.14.0'}
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
@@ -1243,6 +1265,9 @@ packages:
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
 
+  filtrex@3.1.0:
+    resolution: {integrity: sha512-mHzZ2wUISETF1OaEcNRiGz1ljuIV8c/C9td9qyAZ+wTwigkAk5RO9YrCxQKk5H9v7joDRFIBik9U5RTK9eXZ/A==}
+
   find-up@5.0.0:
     resolution: {integrity: sha512-78/PXT1wlLLDgTzDs7sjq9hzz0vXD+zn+7wypEe4fXQxCmdmqfGsEPQxmiCSQI3ajFV91bVSsvNtrJRiW6nGng==}
     engines: {node: '>=10'}
@@ -1585,6 +1610,10 @@ packages:
 
   object-deep-merge@2.0.1:
     resolution: {integrity: sha512-aKttDKcU3pyZqKcCkDhsMn70WmZFG2JGDQLP9EcLyTSIFQRCPWLAmBZRLJnrVUrhPG1jETEEbfdgbNtJf1LyMg==}
+
+  object-traversal@1.0.1:
+    resolution: {integrity: sha512-aLXtM9kbcG/ePyZfB45B0FrIdu1yy3udQjIVmp2IVl2np52dBK5ZZBhdyUKFT6neCutwDhCW/kQ+e/0K5n/Jhw==}
+    engines: {node: '>=10'}
 
   obug@2.2.1:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
@@ -2109,24 +2138,24 @@ packages:
 
 snapshots:
 
-  '@babel/code-frame@7.29.7':
+  '@babel/code-frame@7.29.17':
     dependencies:
-      '@babel/helper-validator-identifier': 7.29.7
+      '@babel/helper-validator-identifier': 7.29.17
       js-tokens: 4.0.0
       picocolors: 1.1.1
 
-  '@babel/helper-string-parser@7.29.15': {}
+  '@babel/helper-string-parser@7.29.17': {}
 
-  '@babel/helper-validator-identifier@7.29.7': {}
+  '@babel/helper-validator-identifier@7.29.17': {}
 
-  '@babel/parser@7.29.15':
+  '@babel/parser@7.29.17':
     dependencies:
-      '@babel/types': 7.29.15
+      '@babel/types': 7.29.17
 
-  '@babel/types@7.29.15':
+  '@babel/types@7.29.17':
     dependencies:
-      '@babel/helper-string-parser': 7.29.15
-      '@babel/helper-validator-identifier': 7.29.7
+      '@babel/helper-string-parser': 7.29.17
+      '@babel/helper-validator-identifier': 7.29.17
 
   '@bcoe/v8-coverage@1.0.2': {}
 
@@ -2283,7 +2312,7 @@ snapshots:
 
   '@ggdna/dna-clean-code@0.6.0': {}
 
-  '@ggdna/dna-gg@2.0.0':
+  '@ggdna/dna-gg@2.1.0':
     dependencies:
       '@ggdna/dna-github': 0.3.0
       '@ggdna/dna-index': 0.4.0
@@ -2393,11 +2422,27 @@ snapshots:
 
   '@oxc-project/types@0.160.0': {}
 
+  '@rljson/bs@0.1.4':
+    dependencies:
+      '@rljson/hash': 0.0.22
+      '@rljson/json': 0.0.23
+      '@rljson/rljson': 0.0.92
+
+  '@rljson/db@0.3.1':
+    dependencies:
+      '@rljson/hash': 0.0.22
+      '@rljson/io': 0.0.92
+      '@rljson/json': 0.0.23
+      '@rljson/rljson': 0.0.92
+      '@rljson/validate': 0.0.19
+      filtrex: 3.1.0
+      object-traversal: 1.0.1
+
   '@rljson/dna-rljson@0.4.0':
     dependencies:
       '@ggdna/dna-blog': 0.6.0
       '@ggdna/dna-clean-code': 0.6.0
-      '@ggdna/dna-gg': 2.0.0
+      '@ggdna/dna-gg': 2.1.0
       '@ggdna/dna-guides': 0.4.0
       '@ggdna/dna-index': 0.4.0
       '@ggdna/dna-install': 0.5.0
@@ -2408,13 +2453,41 @@ snapshots:
     dependencies:
       '@rljson/json': 0.0.23
 
+  '@rljson/io@0.0.92':
+    dependencies:
+      '@rljson/hash': 0.0.22
+      '@rljson/is-ready': 0.0.22
+      '@rljson/json': 0.0.23
+      '@rljson/rljson': 0.0.92
+      '@rljson/validate': 0.0.19
+
+  '@rljson/is-ready@0.0.22': {}
+
   '@rljson/json@0.0.23': {}
+
+  '@rljson/network@0.0.29': {}
 
   '@rljson/rljson@0.0.92':
     dependencies:
       '@rljson/hash': 0.0.22
       '@rljson/json': 0.0.23
       nanoid: 6.0.2
+
+  '@rljson/server@0.5.1':
+    dependencies:
+      '@rljson/bs': 0.1.4
+      '@rljson/db': 0.3.1
+      '@rljson/hash': 0.0.22
+      '@rljson/io': 0.0.92
+      '@rljson/json': 0.0.23
+      '@rljson/network': 0.0.29
+      '@rljson/rljson': 0.0.92
+
+  '@rljson/validate@0.0.19':
+    dependencies:
+      '@rljson/hash': 0.0.22
+      '@rljson/json': 0.0.23
+      '@rljson/rljson': 0.0.92
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true
@@ -3163,6 +3236,8 @@ snapshots:
     dependencies:
       flat-cache: 6.1.23
 
+  filtrex@3.1.0: {}
+
   find-up@5.0.0:
     dependencies:
       locate-path: 6.0.0
@@ -3262,7 +3337,7 @@ snapshots:
 
   jsdoc@4.0.5:
     dependencies:
-      '@babel/parser': 7.29.15
+      '@babel/parser': 7.29.17
       '@jsdoc/salty': 0.2.12
       '@types/markdown-it': 14.2.0
       bluebird: 3.7.2
@@ -3393,8 +3468,8 @@ snapshots:
 
   magicast@0.5.5:
     dependencies:
-      '@babel/parser': 7.29.15
-      '@babel/types': 7.29.15
+      '@babel/parser': 7.29.17
+      '@babel/types': 7.29.17
       source-map-js: 1.3.0
 
   markdown-it-anchor@8.6.7(@types/markdown-it@14.2.0)(markdown-it@14.3.3):
@@ -3467,6 +3542,8 @@ snapshots:
 
   object-deep-merge@2.0.1: {}
 
+  object-traversal@1.0.1: {}
+
   obug@2.2.1: {}
 
   obug@3.0.0: {}
@@ -3494,7 +3571,7 @@ snapshots:
 
   parse-json@8.3.0:
     dependencies:
-      '@babel/code-frame': 7.29.7
+      '@babel/code-frame': 7.29.17
       index-to-position: 1.2.0
       type-fest: 4.41.0
 
