@@ -20,7 +20,8 @@ decision everything else follows from.
 
 ```bash
 npm install @rljson/fs-agent
-pnpm test     # 71 files, 823 scenarios, 100 % coverage, then eslint
+pnpm test     # 75 files, 823 scenarios, 100 % coverage
+pnpm run lint # eslint
 ```
 
 ## Where to start

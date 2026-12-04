@@ -14,7 +14,6 @@ export default defineConfig(({ mode }) => {
     test: {
       globals: true,
       environment: 'node',
-      setupFiles: ['./test/setup/test-setup.ts'],
       // `*.test.ts` too: gg generates `test/fs_agent_version.test.ts` beside
       // the version file it writes, and a test that never runs leaves that
       // file uncovered.

@@ -18,7 +18,8 @@ found in the LICENSE file in the root of this package.
 ## The gate
 
 ```bash
-pnpm test          # vitest --coverage --no-file-parallelism, then eslint
+pnpm test          # vitest --coverage; files in parallel, one by one in CI
+pnpm run lint      # eslint; `gg` runs it before every commit, CI before the build
 pnpm updateGoldens # re-record the snapshots, then READ the diff
 ```
 
@@ -34,9 +35,12 @@ Two things follow from that:
   `expect(` is not a test. If you find one, it is usually the only thing
   keeping dead code alive.
 
-`--no-file-parallelism` is not a preference. Twenty-six files drive real
-servers, sockets, watchers and timers; in parallel they fight over the cores
-and invent failures.
+The files run one after another in CI, and that is not a preference.
+The client-server and mesh tests drive real servers, sockets, watchers and
+timers; on a hosted runner they starve each other and invent failures. CI sets
+`VITEST_MAX_WORKERS=1`, see [the tests](README.tests.md).
+A developer machine has the cores: there the files run in parallel, about five
+times as fast.
 
 ## Before you change the sync
 
