@@ -22,6 +22,31 @@ import { ORIGIN_FIXTURE } from './origin-fixture.ts';
 describe('FsAgent — receiving what the hub says', () => {
   const dir = join(process.cwd(), 'test-temp-anti-entropy-wiring');
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  /**
+   * Polls until `check` holds, for the assertions that wait on a beacon to be
+   * HEARD.
+   *
+   * A fixed sleep answers "has enough time passed", which is not the question
+   * — the question is whether the handler has run. Under the full suite's load
+   * these waits went past 50 ms and failed a working agent with
+   * `expected null not to be null`, which says nothing about what went wrong.
+   * A poll that finds its answer at once still costs nothing.
+   * @param what - What is waited for, for the failure message.
+   * @param check - The condition.
+   * @param timeoutMs - How long to allow.
+   */
+  const until = async (
+    what: string,
+    check: () => boolean,
+    timeoutMs = 20_000,
+  ): Promise<void> => {
+    const deadline = Date.now() + timeoutMs;
+    while (!check()) {
+      if (Date.now() > deadline) throw new Error(`timed out waiting: ${what}`);
+      await sleep(10);
+    }
+  };
   let stops: Array<() => void> = [];
   let agents: FsAgent[] = [];
 
@@ -78,7 +103,7 @@ describe('FsAgent — receiving what the hub says', () => {
   it('hears the state beacon, and reports agreement with its own head', async () => {
     const { agent, beacon } = await start();
     beacon({ o: 'hub', r: agent.ownHead });
-    await sleep(50);
+    await until('the beacon to be heard', () => agent.antiEntropyStatus !== null);
     expect(agent.antiEntropyStatus).toMatchObject({
       diverged: false,
       hubRef: agent.ownHead,
@@ -91,9 +116,15 @@ describe('FsAgent — receiving what the hub says', () => {
   it('reports a head whose history cannot be read as blocked, once', async () => {
     const { agent, beacon } = await start();
     beacon({ o: 'hub', r: 'aHeadNobodyHolds' });
-    await sleep(100);
+    await until(
+      'the first beacon to be judged',
+      () => agent.antiEntropyStatus?.lastRepair?.attempt === 1,
+    );
     beacon({ o: 'hub', r: 'aHeadNobodyHolds' });
-    await sleep(100);
+    await until(
+      'the second beacon to be judged',
+      () => agent.antiEntropyStatus?.lastRepair?.attempt === 2,
+    );
 
     expect(agent.antiEntropyStatus).toMatchObject({
       diverged: true,
@@ -109,7 +140,7 @@ describe('FsAgent — receiving what the hub says', () => {
   it('stops listening, and stops reporting, when sync stops', async () => {
     const { agent, beacon } = await start();
     beacon({ o: 'hub', r: agent.ownHead });
-    await sleep(50);
+    await until('the beacon to be heard', () => agent.antiEntropyStatus !== null);
     expect(agent.antiEntropyStatus).not.toBeNull();
     for (const stop of stops) stop();
     stops = [];
@@ -126,7 +157,10 @@ describe('FsAgent — receiving what the hub says', () => {
     const connector = new Connector(db, Route.fromFlat('/fsTree'), socket);
     stops.push(await agent.syncFromDb(db, connector, 'fsTree'));
     socket.emit(stateBeaconEvent(connector.route.flat), { r: agent.ownHead });
-    await sleep(50);
+    await until(
+      'the newer receive side to hear the beacon',
+      () => agent.antiEntropyStatus !== null,
+    );
     const current = agent.antiEntropyStatus;
     expect(current).not.toBeNull();
 

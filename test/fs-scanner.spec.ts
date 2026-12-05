@@ -633,6 +633,33 @@ describe('FsScanner', () => {
   });
 
   describe('file watching with changes', () => {
+    /**
+     * Waits for a change of a kind to be reported, rather than for a fixed
+     * time.
+     *
+     * These three tests used to sleep 500ms and then look once. A watcher
+     * event has to clear the settle window and a rescan before it is
+     * reported, and on a loaded machine that is routinely more than 500ms —
+     * so the test failed on the one run where the work was slow, which is the
+     * run that matters least. Polling costs nothing when the event is quick.
+     * @param changes - The list the scanner appends to.
+     * @param type - The kind of change waited for.
+     * @param timeoutMs - How long to keep looking.
+     * @returns The first matching change, or undefined if none arrived.
+     */
+    const awaitChange = async (
+      changes: any[],
+      type: string,
+      timeoutMs = 10_000,
+    ): Promise<any> => {
+      const deadline = Date.now() + timeoutMs;
+      for (;;) {
+        const hit = changes.find((c) => type.split('|').includes(c.type));
+        if (hit || Date.now() > deadline) return hit;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+
     it('should detect file additions', async () => {
       const scanner = new FsScanner(testDir);
       const changes: any[] = [];
@@ -650,12 +677,11 @@ describe('FsScanner', () => {
       await writeFile(join(testDir, 'new-file.txt'), 'new content');
 
       // Wait for change detection
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      const addEvent = await awaitChange(changes, 'added');
 
       scanner.stopWatch();
 
       // Check if the add event was detected
-      const addEvent = changes.find((c) => c.type === 'added');
       expect(addEvent).toBeDefined();
     });
 
@@ -679,14 +705,11 @@ describe('FsScanner', () => {
       await writeFile(join(testDir, 'modify-me.txt'), 'modified content');
 
       // Wait for change detection
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      const modifyEvent = await awaitChange(changes, 'modified|added');
 
       scanner.stopWatch();
 
       // Check if modification was detected
-      const modifyEvent = changes.find(
-        (c) => c.type === 'modified' || c.type === 'added',
-      );
       expect(modifyEvent).toBeDefined();
     });
 
@@ -712,12 +735,12 @@ describe('FsScanner', () => {
       // Wait for the deletion. Polled: on Windows the scanner stats a vanished
       // path up to four times before it believes it gone, which alone takes
       // longer than a fixed half second.
-      await vi.waitFor(
-        () => expect(changes.find((c) => c.type === 'deleted')).toBeDefined(),
-        { timeout: 5000 },
-      );
+      const deleteEvent = await awaitChange(changes, 'deleted');
 
       scanner.stopWatch();
+
+      // Check if deletion was detected
+      expect(deleteEvent).toBeDefined();
     });
 
     it('should ignore changes to ignored files', async () => {
@@ -1332,6 +1355,38 @@ describe('FsScanner', () => {
         fired,
         'the settle timer fired into a scanner that had been stopped',
       ).toBe(false);
+    });
+  });
+
+  // ...........................................................................
+  describe('a watcher that emits an error', () => {
+    // An FSWatcher with no `'error'` listener THROWS what it emits, and Node's
+    // recursive watcher emits ENOENT when a directory is removed while it
+    // walks it — a user deleting a nested folder killed the agent. The
+    // handler exists for that, and it cannot be reached from a test on
+    // Windows, where the watcher does not emit it: the recursive watch is a
+    // single native call that reports a vanished subdirectory as an ordinary
+    // change. So the handler is called directly, which is how the rest of
+    // this file reaches `_runSafetyRescan` and `_notifyChange` too.
+    const onWatchError = (err: unknown): void =>
+      (
+        FsScanner as unknown as { _onWatchError(e: unknown): void }
+      )._onWatchError(err);
+
+    it('says nothing about a directory that vanished under it', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onWatchError(Object.assign(new Error('gone'), { code: 'ENOENT' }));
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
+    it('reports anything else, rather than dying of it', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onWatchError(Object.assign(new Error('too many files'), {
+        code: 'EMFILE',
+      }));
+      expect(String(warn.mock.calls[0]?.[0])).toContain('too many files');
+      warn.mockRestore();
     });
   });
 });

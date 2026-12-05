@@ -306,8 +306,52 @@ A restore that could not finish rejects with a `RestoreIncompleteError`:
 | member | type | |
 | --- | --- | --- |
 | `agent.antiEntropyStatus` | `AntiEntropyStatus \| null` | what the last head the hub said made this node do |
-| `agent.stageTimings` | `Record<string, number>` | milliseconds per stage of the last cycle: `push.scan`, `push.announce`, and the `apply.*` stages |
+| `agent.stageTimings` | `Record<string, number>` | milliseconds per stage of the last cycle — see below |
 | `agent.scanner.onChange(cb)` | `() => void` | every filesystem event the scanner accepted |
+
+### Per-stage timings
+
+A total tells you a sync was slow. It does not tell you whether the folder
+was being hashed, a blob was crossing the network, or a disk was writing —
+and those have different people to talk to.
+
+| stage | what it covers |
+| --- | --- |
+| `push.scan` | the whole scan of the folder |
+| `push.hash` | checksumming the tree nodes, summed — inside `push.scan` |
+| `push.store` | reading changed files into blob storage, summed — inside `push.scan` |
+| `push.announce` | putting the resulting ref on the wire |
+| `apply.fetch` | the tree, then each blob, summed |
+| `apply.write` | restoring the folder |
+
+A stage that is **absent did not run** in the last cycle; `0` would read as
+"instant". Every figure is the last cycle, never a running total.
+
+**The stages do not partition the cycle.** `push.hash` and `push.store` lie
+inside `push.scan`. `apply.fetch` is a sum over work done in parallel — a
+restore fetches up to sixteen blobs at once — and lies inside `apply.write`,
+because a streamed blob's bytes travel while its file is written. On a slow
+link `apply.fetch` therefore exceeds both `apply.write` and the cycle's own
+wall time, and that reading is what says the link is the bottleneck. Compare
+the stages against each other; never subtract them from the total.
+
+A push cycle is one scan and the announce that follows it. A re-announce
+without a scan — the stamp backoff re-sending a head — is not a cycle and is
+not reported.
+
+| where | |
+| --- | --- |
+| `FsAgentOptions.onTimings(report)` | called once per finished cycle with a `StageReport`. Never rate-limited. May be `async`: a rejection is swallowed rather than left to end the process |
+| `FsAgentOptions.logTimings` | one console line per cycle, off by default |
+| `RLJSON_FS_TIMINGS_MS` | the gap between two ordinary log lines, default `1000`. A cycle slower than `ALWAYS_LOG_ABOVE_MS` (3 s) is never held back. Blank reads as unset; write `0` to turn the limit off |
+
+### `interface StageReport`
+
+| field | |
+| --- | --- |
+| `side` | `'push'` (sending) or `'apply'` (receiving) |
+| `totalMs` | the cycle's wall time — **not** the sum of its stages |
+| `stages` | `Record<string, number>`, as `stageTimings` reports them |
 
 ### `interface AntiEntropyStatus`
 
