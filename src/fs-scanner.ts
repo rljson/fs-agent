@@ -7,6 +7,7 @@
 import { Bs, BsMem } from '@rljson/bs';
 
 import { storeFileAsBlob } from './blob-io.ts';
+import { accumulateStage } from './fs-stage-timings.ts';
 import { compileIgnore, type IgnoreMatcher } from './fs-ignore.ts';
 import { hip } from '@rljson/hash';
 import { Json } from '@rljson/json';
@@ -294,17 +295,17 @@ export class FsScanner {
    * @param startedAt - Its `performance.now()` reading from before the work.
    */
   private _accumulate(stage: string, startedAt: number): void {
-    this._stageMs[stage] = (this._stageMs[stage] ?? 0) + (performance.now() - startedAt);
+    accumulateStage(this._stageMs, stage, startedAt);
   }
 
   /**
    * What each part of the last scan cost, in milliseconds.
    *
-   * `push.store` is reading a changed file and handing its bytes to blob
-   * storage, `push.hash` is checksumming the tree nodes that describe the
-   * folder. Both lie INSIDE the scan an agent reports as `push.scan`; what
-   * the three do not account for is walking the directories and stat'ing
-   * their entries.
+   * `push.scan` is the whole pass. `push.store` is reading a changed file and
+   * handing its bytes to blob storage, `push.hash` is checksumming the tree
+   * nodes that describe the folder; both lie INSIDE `push.scan`, and what the
+   * three do not account for between them is walking the directories and
+   * stat'ing their entries.
    */
   get stageTimings(): Readonly<Record<string, number>> {
     return { ...this._stageMs };
@@ -457,6 +458,44 @@ export class FsScanner {
   }
 
   async scan(): Promise<FsTree> {
+    // `push.scan` is measured HERE rather than by the agent, because only the
+    // scanner knows when a pass began — the agent is handed finished trees by
+    // the watcher and never sees the start. Measured in a `finally` because
+    // the walk has an early exit: a pass that lost entries returns the last
+    // complete picture instead, and that pass still cost what it cost.
+    const startedAt = performance.now();
+    this._scanPerfStartedAt = startedAt;
+    try {
+      return await this._scanPass();
+    } finally {
+      this._stageMs['push.scan'] = performance.now() - startedAt;
+    }
+  }
+
+  /**
+   * When the pass now running began, on the monotonic clock.
+   *
+   * Separate from {@link _scanStartedAt}, which is a wall clock reading and is
+   * compared against file mtimes. A duration must not be taken from a wall
+   * clock: it moves when the machine syncs its time.
+   */
+  private _scanPerfStartedAt = 0;
+
+  /** When the pass that produced {@link tree} began, on the monotonic clock. */
+  private _treePerfStartedAt = 0;
+
+  /**
+   * When the pass that produced {@link tree} began, on the monotonic clock.
+   *
+   * What a push cycle is measured from: the scan that produced the tree being
+   * authored, not whenever the agent happened to be constructed.
+   */
+  get treePerfStartedAt(): number {
+    return this._treePerfStartedAt;
+  }
+
+  /** The body of {@link scan}, which times it. */
+  private async _scanPass(): Promise<FsTree> {
     // Validate root path exists
     try {
       const stats = await stat(this._rootPath);
@@ -563,6 +602,7 @@ export class FsScanner {
       trees,
     };
     this._treeStartedAt = this._scanStartedAt;
+    this._treePerfStartedAt = this._scanPerfStartedAt;
 
     // A file this scan would not read has to be come back for, or it waits on
     // the five-second safety rescan — which turns a 300 ms settle window into

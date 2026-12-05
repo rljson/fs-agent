@@ -418,6 +418,29 @@ that authoring needs too, and the node would go silent about its own work. A
 timed-out apply is not adopted; the lock is released, and the head is tried again
 the next time the hub says it.
 
+### What a cycle cost
+
+Both sides measure themselves. A **push cycle** is one scan and the announce
+that follows it; an **apply cycle** is one pass of the receive side, however
+many restores it nests. Each reports once, through `onTimings` and the
+optional log line, broken into `push.scan` / `push.hash` / `push.store` /
+`push.announce` and `apply.fetch` / `apply.write`.
+
+Three decisions worth knowing when reading the figures:
+
+- **The cycle begins at the scan**, not when the agent was built. A running
+  agent authors through its watcher and never calls `extract()`, so a cycle
+  measured from anywhere else reports uptime rather than work.
+- **A re-announce is not a cycle.** The stamp backoff re-sends a head
+  authored long before; the time since then is the hub's, not the folder's.
+- **The stages overlap and do not add up.** Hashing and storing lie inside
+  the scan; `apply.fetch` is a sum over parallel fetches and lies inside
+  `apply.write`, so on a slow link it exceeds the cycle's own wall time. That
+  is the reading that names the link as the bottleneck, and the reason the
+  stages are compared against each other rather than subtracted from a total.
+
+Details in [README.api.md § Per-stage timings](README.api.md#per-stage-timings).
+
 ## The conflict table
 
 A fork is merged path by path against the **base** — the common ancestor

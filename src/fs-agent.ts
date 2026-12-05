@@ -35,6 +35,7 @@ import {
   type FsSignal,
   } from './fs-signals.ts';
 import { ALL_GONE_MIN_FILES, FsEditChain, planJoin } from './fs-edit-chain.ts';
+import { accumulateStage } from './fs-stage-timings.ts';
 import { compileIgnore } from './fs-ignore.ts';
 import {
   DIR_MARKER,
@@ -73,8 +74,15 @@ import type { FsChange, FsNodeMeta } from './fs-scanner.ts';
  * What one finished cycle of one side cost, stage by stage.
  *
  * Handed to {@link FsAgentOptions.onTimings} and written by the built-in log
- * line. `totalMs` is the wall time of the whole cycle, which is more than the
- * stages add up to: between them a cycle also waits, locks and decides.
+ * line.
+ *
+ * `totalMs` IS NOT THE SUM OF THE STAGES, and is not reliably larger than it
+ * either. Some stages nest: `push.hash` and `push.store` lie inside
+ * `push.scan`. One is a sum over work done in parallel: a restore fetches up
+ * to sixteen blobs at once, so `apply.fetch` can exceed the wall time of the
+ * whole cycle, and does whenever the link is the bottleneck. What `totalMs`
+ * answers is "how long did this take", and what the stages answer is "where
+ * did it go" — ratios between stages, not a budget that adds up.
  */
 export interface StageReport {
   /** `push` is the sending side, `apply` the receiving one. */
@@ -103,12 +111,26 @@ export const ALWAYS_LOG_ABOVE_MS = 3_000;
  * deployment; 0 turns the limit off, which belongs in a lab and not on a
  * machine someone works at.
  */
-/* v8 ignore start -- @preserve env-overridable interval */
-const _envLogMs = Number(process.env['RLJSON_FS_TIMINGS_MS']);
-export const TIMINGS_LOG_INTERVAL_MS = Number.isFinite(_envLogMs) && _envLogMs >= 0
-  ? _envLogMs
-  : 1_000;
-/* v8 ignore stop -- @preserve */
+export const TIMINGS_LOG_INTERVAL_MS = timingsLogIntervalMs(
+  process.env['RLJSON_FS_TIMINGS_MS'],
+);
+
+/**
+ * Reads the log interval out of its environment variable.
+ *
+ * A set-but-empty variable is NOT a zero. `RLJSON_FS_TIMINGS_MS=` is how a
+ * shell script unsets a value it does not want, and `Number('')` is `0` —
+ * which here means "no rate limit at all", so trying to turn the override off
+ * would have turned the full log on. Blank reads as absent; a zero has to be
+ * written as one.
+ * @param raw - The variable's value, or `undefined` when it is not set.
+ * @returns The interval in milliseconds.
+ */
+export function timingsLogIntervalMs(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === '') return 1_000;
+  const ms = Number(raw);
+  return Number.isFinite(ms) && ms >= 0 ? ms : 1_000;
+}
 
 /**
  * Options for FsAgent operations
@@ -121,8 +143,11 @@ export interface FsAgentOptions {
    * running fleet — gets the figures without this package deciding where they
    * belong. Never rate-limited, unlike the built-in log line: a caller that
    * asked for every cycle gets every cycle.
+   *
+   * May be `async`. A rejected promise is swallowed, not left to the process:
+   * a reporting endpoint being down is not a reason to stop syncing a folder.
    */
-  onTimings?: (report: StageReport) => void;
+  onTimings?: (report: StageReport) => void | Promise<void>;
   /**
    * Writes one line per cycle to the console, naming what each stage cost.
    *
@@ -664,38 +689,61 @@ export class FsAgent {
   private readonly _stageMs: Record<string, number> = {};
 
   /**
-   * Times one stage into {@link _stageMs}.
-   *
-   * Overwrites rather than accumulates: the question is "what did the last
-   * cycle cost", and a running total answers a different one and never resets.
-   * @param stage - The stage name.
-   * @param work - What to time.
-   * @returns Whatever `work` returned.
-   */
-  /**
    * The stages {@link FsScanner} measures and this agent only passes on.
    *
-   * Named here because {@link extract} has to clear exactly these before it
-   * takes the scanner's figures over, and a stage missing from this list
-   * would quietly survive a cycle that never ran it.
+   * Named here because a push cycle has to clear exactly these before it takes
+   * the scanner's figures over, and a stage missing from this list would
+   * quietly survive a cycle that never ran it.
    */
-  private static readonly SCAN_STAGES = ['push.hash', 'push.store'] as const;
+  private static readonly SCAN_STAGES = [
+    'push.scan',
+    'push.hash',
+    'push.store',
+  ] as const;
+
+  /**
+   * Starts a push cycle at the scan that produced the tree about to be
+   * authored, and takes that scan's figures over.
+   *
+   * THE CYCLE BEGINS AT THE SCAN, not when this agent was built. It used to
+   * begin in {@link extract}, which the live path never calls: a running agent
+   * authors through `_author`, so every live push reported the age of the
+   * start-up scan with the start-up scan's figures. Past three seconds of
+   * uptime that made every push "slow", which also walked it straight past the
+   * log's rate limit.
+   *
+   * Dropped before they are taken over, never merged: a scan that stored no
+   * blob reports none, and keeping the previous scan's figure would leave a
+   * number standing that this cycle never spent.
+   */
+  private _beginPush(): void {
+    const measured = this._scanner.stageTimings;
+    for (const stage of FsAgent.SCAN_STAGES) delete this._stageMs[stage];
+    Object.assign(this._stageMs, measured);
+    this._pushStartedAt = this._scanner.treePerfStartedAt;
+    this._pushOpen = true;
+  }
+
+  /**
+   * Whether a scan is waiting for its announce.
+   *
+   * A re-announce is not a push cycle. The stamp backoff re-sends a head this
+   * node authored minutes ago, and reporting that as a push would put the wait
+   * for the hub into the send side's figures.
+   */
+  private _pushOpen = false;
 
   /**
    * Adds what one part of a stage just cost, rather than replacing it.
-   *
-   * For the parts that happen once per file instead of once per cycle: a
-   * restore fetches as many blobs as it writes files, and only their sum
-   * says whether the wait was the network.
    * @param stage - The stage's name, as {@link stageTimings} reports it.
    * @param startedAt - Its `performance.now()` reading from before the work.
    */
   private _accumulate(stage: string, startedAt: number): void {
-    this._stageMs[stage] = (this._stageMs[stage] ?? 0) + (performance.now() - startedAt);
+    accumulateStage(this._stageMs, stage, startedAt);
   }
 
   /** Where a host wants this agent's stage figures, if anywhere. */
-  private _onTimings?: (report: StageReport) => void;
+  private _onTimings?: (report: StageReport) => void | Promise<void>;
 
   /** Whether the built-in timing line is wanted. */
   private _logTimings = false;
@@ -734,10 +782,21 @@ export class FsAgent {
 
     if (this._onTimings) {
       try {
-        this._onTimings(report);
-      } catch {
         // A host whose own reporting throws must not take the sync down with
         // it. The figures are a diagnostic; the folder is the work.
+        //
+        // The `catch` below is not enough on its own. The signature returns
+        // `void`, and an `async` function satisfies it — a host that posts its
+        // figures to an endpoint will write one. When that endpoint is down,
+        // the rejection lands nowhere, and an unhandled rejection ends the
+        // process by default: the folder sync would be killed by its own
+        // diagnostics.
+        const returned: unknown = this._onTimings(report);
+        if (typeof (returned as PromiseLike<void> | undefined)?.then === 'function') {
+          (returned as Promise<void>).catch(() => {});
+        }
+      } catch {
+        // As above, for a host that throws synchronously.
       }
     }
 
@@ -758,15 +817,6 @@ export class FsAgent {
     );
   }
 
-  private async _timed<T>(stage: string, work: () => Promise<T>): Promise<T> {
-    const started = Date.now();
-    try {
-      return await work();
-    } finally {
-      this._stageMs[stage] = Date.now() - started;
-    }
-  }
-
   /**
    * What each stage of the last push and apply cost, in milliseconds.
    *
@@ -782,13 +832,19 @@ export class FsAgent {
    * | `apply.fetch` | fetching the tree, then each blob, summed |
    * | `apply.write` | restoring the folder from it |
    *
-   * Two of them overlap on purpose. `push.hash` and `push.store` lie inside
-   * `push.scan`, and what the three do not account for between them is
-   * walking the directories and stat'ing their entries. On the receive side a
-   * streamed blob's bytes travel while the file is written, so part of a slow
-   * transfer is counted under `apply.write`; what `apply.fetch` isolates is
-   * the wait before each transfer starts, which is where a slow link shows
-   * itself.
+   * THE STAGES DO NOT PARTITION THE CYCLE, and are not meant to.
+   *
+   * `push.hash` and `push.store` lie inside `push.scan`, and what the three do
+   * not account for between them is walking the directories and stat'ing their
+   * entries.
+   *
+   * `apply.fetch` is a SUM OVER WORK DONE IN PARALLEL — a restore asks for up
+   * to sixteen blobs at a time — and it lies inside `apply.write`, because a
+   * streamed blob's bytes travel while the file they belong to is being
+   * written. So on a slow link `apply.fetch` routinely exceeds `apply.write`
+   * and the cycle's own wall time, and that is the reading that says the link
+   * is the bottleneck. What it isolates is the waiting, not a share of the
+   * clock: compare it against `apply.write`, never subtract it.
    *
    * Every figure is the LAST cycle, never a running total: a budget is set
    * from what the slow run cost, and an accumulating counter answers a
@@ -1228,30 +1284,19 @@ export class FsAgent {
    * @returns Tree structure with blobIds in file metadata
    */
   async extract(): Promise<FsTree> {
-    // When this push began, for the report the announce writes once the ref
-    // is on the wire. A scan with no announce behind it is not a push cycle
-    // and goes unreported; its figures are still in `stageTimings`.
-    this._pushStartedAt = performance.now();
-
     // Scan filesystem - stores file content in Bs, returns tree structure
-    //
-    // Timed as `push.scan`: hashing a folder and crossing a network are
-    // different costs with different answers, and a single total cannot tell
-    // them apart. See {@link stageTimings}.
-    const tree = await this._timed('push.scan', () => this._scanner.scan());
+    const tree = await this._scanner.scan();
 
-    // The scan's own parts, folded in from where they are measured. Reading a
-    // changed file into blob storage and checksumming the tree that describes
-    // the folder are the two halves a slow scan is usually made of, and they
-    // have different causes: a disk or a network behind blob storage on one
-    // side, the sheer number of entries on the other.
+    // The push cycle this scan belongs to opens here, and the scan's own parts
+    // are folded in from where they are measured. Reading a changed file into
+    // blob storage and checksumming the tree that describes the folder are the
+    // two halves a slow scan is usually made of, and they have different
+    // causes: a disk or a network behind blob storage on one side, the sheer
+    // number of entries on the other.
     //
-    // Dropped before they are taken over, never merged: a scan that stored no
-    // blob reports none, and keeping the previous scan's figure would leave a
-    // number standing that this cycle never spent.
-    const measured = this._scanner.stageTimings;
-    for (const stage of FsAgent.SCAN_STAGES) delete this._stageMs[stage];
-    Object.assign(this._stageMs, measured);
+    // A scan with no announce behind it is not a push cycle and goes
+    // unreported; its figures are still in `stageTimings`.
+    this._beginPush();
 
     // Return the tree structure (blobIds are already in file metadata)
     return tree;
@@ -1268,30 +1313,66 @@ export class FsAgent {
     targetPath?: string,
     options?: RestoreOptions,
   ): Promise<void> {
-    // Every blob this restore asks for is summed into `apply.fetch`, so the
-    // figure belongs to THIS restore and not to whatever ran before it. A
-    // caller that already fetched the tree hands its cost over in
-    // `_carriedFetchMs`, and that is the whole of the receive side's fetching.
-    const carried = this._carriedFetchMs;
-    this._carriedFetchMs = 0;
-    if (carried > 0) this._stageMs['apply.fetch'] = carried;
-    else delete this._stageMs['apply.fetch'];
-
     // Every apply this agent does comes through here — a whole tree, a
     // handful of paths after a merge, a join. Reporting in one place means a
     // reader sees them all, rather than only the one entry point that was
     // instrumented.
-    const startedAt = performance.now();
-    try {
-      await this._restoreFolder(tree, targetPath, options);
-    } finally {
-      this._stageMs['apply.write'] = performance.now() - startedAt;
-      this._reportTimings('apply', startedAt, FsAgent.APPLY_STAGES);
-    }
+    await this._applyWindow(() =>
+      this._restoreFolder(tree, targetPath, options),
+    );
   }
 
   /** The stages an apply is made of, in the order they happen. */
   private static readonly APPLY_STAGES = ['apply.fetch', 'apply.write'] as const;
+
+  /**
+   * How many applies are running inside one another.
+   *
+   * A merge writes the paths it took from the other node through
+   * {@link restore} and then writes its conflicted copies itself. Both are one
+   * apply to anybody reading the figures, so the inner one must not report —
+   * and must not reset `apply.fetch`, which the outer one is still adding to.
+   */
+  private _applyDepth = 0;
+
+  /** When the outermost apply now running began. */
+  private _applyStartedAt = 0;
+
+  /**
+   * Runs `work` as one apply cycle, measured and reported when it is the
+   * outermost one.
+   *
+   * Everything the receive side writes goes through here, so that a cycle is
+   * reported once with the whole of its cost — rather than once per nested
+   * restore, each resetting the figures of the one around it.
+   * @param work - The apply.
+   * @returns Whatever `work` returned.
+   */
+  private async _applyWindow<T>(work: () => Promise<T>): Promise<T> {
+    if (this._applyDepth === 0) {
+      // Every blob this apply asks for is summed into `apply.fetch`, so the
+      // figure belongs to THIS apply and not to whatever ran before it. A
+      // caller that already fetched a tree — `loadFromDb`, or any of the
+      // receive paths that go through `_treeOf` — hands its cost over in
+      // `_carriedFetchMs`, and that is the whole of the receive side's
+      // fetching.
+      const carried = this._carriedFetchMs;
+      this._carriedFetchMs = 0;
+      if (carried > 0) this._stageMs['apply.fetch'] = carried;
+      else delete this._stageMs['apply.fetch'];
+      this._applyStartedAt = performance.now();
+    }
+    this._applyDepth++;
+    try {
+      return await work();
+    } finally {
+      this._applyDepth--;
+      if (this._applyDepth === 0) {
+        this._stageMs['apply.write'] = performance.now() - this._applyStartedAt;
+        this._reportTimings('apply', this._applyStartedAt, FsAgent.APPLY_STAGES);
+      }
+    }
+  }
 
   /**
    * Restores filesystem from tree structure and blob storage.
@@ -2443,7 +2524,7 @@ export class FsAgent {
     // it belongs to.
     const treeStartedAt = performance.now();
     const fsTree = await this._fetchTreeFromDb(db, treeKey, rootRef);
-    this._carriedFetchMs = performance.now() - treeStartedAt;
+    this._carriedFetchMs += performance.now() - treeStartedAt;
     await this.restore(fsTree, targetPath, options);
   }
 
@@ -3055,9 +3136,19 @@ export class FsAgent {
     const { db, treeKey } = this._route as NonNullable<typeof this._route>;
     const entry = await this._chain?.entry(head).catch(() => undefined);
     if (!entry) return undefined;
+    // Carried into the apply this tree is being fetched FOR, the same way
+    // `loadFromDb` carries its own. Every live receive — applying behind,
+    // merging, joining — comes through here, so without this the tree fetch
+    // was the one part of the receive side nobody measured: on a slow link it
+    // is also the first thing to go, and it was landing in no figure at all.
+    //
+    // Added, not assigned: a merge reads two heads before it writes anything,
+    // and both waits belong to the apply that follows.
+    const treeStartedAt = performance.now();
     const tree = await this._fetchTreeFromDb(db, treeKey, entry.treeRef).catch(
       () => undefined,
     );
+    this._carriedFetchMs += performance.now() - treeStartedAt;
     return tree ? { treeRef: entry.treeRef, tree } : undefined;
   }
 
@@ -3066,17 +3157,24 @@ export class FsAgent {
     const head = this._ownHead as string;
     const { connector } = this._route as NonNullable<typeof this._route>;
     connector.invalidateSent?.(head);
-    const started = Date.now();
+    const started = performance.now();
     try {
       connector.send(head, { stamp: this._stamps?.get(head) });
     } catch (err) {
       this._writeSyncError('announce', err);
     } finally {
-      this._stageMs['push.announce'] = Date.now() - started;
+      this._stageMs['push.announce'] = performance.now() - started;
       // The push cycle ends here: scanned, stored, hashed, and now on the
       // wire. Measured from the scan that produced this head, so the figure a
       // reader compares against a budget is the whole send side.
-      this._reportTimings('push', this._pushStartedAt, FsAgent.PUSH_STAGES);
+      //
+      // Only when a scan opened one. The stamp backoff and the re-announce
+      // after a merge send a head that was authored long before, and the time
+      // since then is the hub's, not this folder's.
+      if (this._pushOpen) {
+        this._pushOpen = false;
+        this._reportTimings('push', this._pushStartedAt, FsAgent.PUSH_STAGES);
+      }
     }
   }
 
@@ -3123,6 +3221,10 @@ export class FsAgent {
    */
   private async _author(scanned: FsTree): Promise<void> {
     if (this._joinWait || !this._route || !this._chain) return;
+    // The push cycle starts at the scan this edit is authored from — which is
+    // the only place the live path has one. Everything below (the guard, the
+    // chain append, the announce) is inside the cycle the report covers.
+    this._beginPush();
     // What this node does not see, its edit holds as its head holds it.
     const { tree, carried } = graftTree(scanned, this._carried);
     const folder = this._getFileContentMap(tree);
@@ -3951,25 +4053,31 @@ export class FsAgent {
     const theirCarried = this._carriedOf(theirTree.tree);
     const applied = await this._applyContent(
       outcome.merged,
-      async (paths) => {
-        const fromTheirs = paths.filter((p) => outcome.merged.get(p) === theirContent.get(p));
-        if (fromTheirs.length > 0) await this._restorePaths(theirTree.tree, fromTheirs);
-        // Not taken from theirs: a conflicted copy, which is always a file.
-        for (const path of paths.filter((p) => !fromTheirs.includes(p))) {
-          const blob = outcome.merged.get(path) as string;
-          const full = join(this._rootPath, ...path.split('/'));
-          await mkdir(dirname(full), { recursive: true });
-          // Summed into `apply.fetch` like every other blob a receive asks
-          // for, so a merge that waited on the network is not reported as a
-          // merge that waited on the disk.
-          const fetchStartedAt = performance.now();
-          const conflicted = await this._bs.getBlobStream(blob);
-          this._accumulate('apply.fetch', fetchStartedAt);
-          await FsAgent._atomicWriteStream(full, conflicted);
-          const st = await stat(full);
-          this._scanner.noteWrite(path, blob, st.size, st.mtime.getTime());
-        }
-      },
+      // One apply window around BOTH halves of the merge's writing. The
+      // conflicted copies used to be fetched after `_restorePaths` had already
+      // reported and reset `apply.fetch`, so their wait on the network landed
+      // in no report at all and turned up later as a figure hanging off the
+      // next `stageTimings` snapshot.
+      (paths) =>
+        this._applyWindow(async () => {
+          const fromTheirs = paths.filter((p) => outcome.merged.get(p) === theirContent.get(p));
+          if (fromTheirs.length > 0) await this._restorePaths(theirTree.tree, fromTheirs);
+          // Not taken from theirs: a conflicted copy, which is always a file.
+          for (const path of paths.filter((p) => !fromTheirs.includes(p))) {
+            const blob = outcome.merged.get(path) as string;
+            const full = join(this._rootPath, ...path.split('/'));
+            await mkdir(dirname(full), { recursive: true });
+            // Summed into `apply.fetch` like every other blob a receive asks
+            // for, so a merge that waited on the network is not reported as a
+            // merge that waited on the disk.
+            const fetchStartedAt = performance.now();
+            const conflicted = await this._bs.getBlobStream(blob);
+            this._accumulate('apply.fetch', fetchStartedAt);
+            await FsAgent._atomicWriteStream(full, conflicted);
+            const st = await stat(full);
+            this._scanner.noteWrite(path, blob, st.size, st.mtime.getTime());
+          }
+        }),
       theirCarried,
     );
     if (applied === 'moved') {

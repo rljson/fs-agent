@@ -93,14 +93,50 @@ const makeClientAgent = async (
   return agent;
 };
 
-/** Stops every watcher still running, whatever a test managed to do. */
+/**
+ * The stop functions `syncToDb` handed back, for the tests that started a
+ * sync. A watcher is not the only thing a live agent leaves running.
+ */
+const liveStops: Array<() => void> = [];
+
+/**
+ * Remembers a sync's stop function, in place of keeping it in a local.
+ * @param stop - What `syncToDb` returned.
+ * @returns The same function, so a test can still call it itself.
+ */
+const keepStop = (stop: () => void): (() => void) => {
+  liveStops.push(stop);
+  return stop;
+};
+
+/**
+ * Shuts every live agent down, whatever a test managed to do.
+ *
+ * Three things, not one. `stopWatch` ends the watcher, but a debounce armed
+ * by `syncToDb` fires after it and a pending join keeps asking the network on
+ * its own timer — so stopping only the watcher left a test's work running
+ * into the next test's folder. The stop function goes first, because it is
+ * the one that unsubscribes from the connector.
+ */
 const stopLiveAgents = (): void => {
+  for (const stop of liveStops.splice(0)) {
+    try {
+      stop();
+    } catch {
+      // Stopped twice by a test that got that far. A teardown that threw here
+      // would hide the real failure.
+    }
+  }
   for (const agent of liveAgents.splice(0)) {
     try {
       agent.scanner.stopWatch();
     } catch {
-      // An agent torn down by its own test stops twice. The second is a
-      // no-op, and a teardown that threw here would hide the real failure.
+      // As above.
+    }
+    try {
+      agent.dispose();
+    } catch {
+      // As above.
     }
   }
 };
@@ -929,7 +965,7 @@ describe('FsAgent', () => {
       // Start syncing
       const agent = makeAgent(testDir, undefined, ORIGIN_FIXTURE);
       const connector = createMockConnector(db, treeKey);
-      const stopSync = await agent.syncToDb(db, connector, treeKey);
+      const stopSync = keepStop(await agent.syncToDb(db, connector, treeKey));
 
       // Wait a bit for initial sync
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -966,7 +1002,7 @@ describe('FsAgent', () => {
       // Start syncing
       const agent = makeAgent(testDir, undefined, ORIGIN_FIXTURE);
       const connector = createMockConnector(db, treeKey);
-      const stopSync = await agent.syncToDb(db, connector, treeKey);
+      const stopSync = keepStop(await agent.syncToDb(db, connector, treeKey));
 
       // Wait for initial sync
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -1006,7 +1042,7 @@ describe('FsAgent', () => {
       // Start syncing
       const agent = makeAgent(testDir, undefined, ORIGIN_FIXTURE);
       const connector = createMockConnector(db, treeKey);
-      const stopSync = await agent.syncToDb(db, connector, treeKey);
+      const stopSync = keepStop(await agent.syncToDb(db, connector, treeKey));
 
       // Wait for initial sync
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -2095,7 +2131,7 @@ describe('FsAgent', () => {
         timeouts: { fetchTree: 50 },
       });
       const connector = createMockConnector(db, treeKey);
-      const stopSync = await agent.syncToDb(db, connector, treeKey);
+      const stopSync = keepStop(await agent.syncToDb(db, connector, treeKey));
 
       // Now break the IO so subsequent stores hang
       const original = io.write.bind(io);

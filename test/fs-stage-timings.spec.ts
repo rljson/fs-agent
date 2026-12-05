@@ -29,7 +29,7 @@ import { Connector, Db } from '@rljson/db';
 import { IoMem, SocketMock } from '@rljson/io';
 import { createTreesTableCfg, Route } from '@rljson/rljson';
 
-import { mkdir, rm, writeFile } from 'fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,6 +37,7 @@ import {
   ALWAYS_LOG_ABOVE_MS,
   FsAgent,
   TIMINGS_LOG_INTERVAL_MS,
+  timingsLogIntervalMs,
   type StageReport,
 } from '../src/fs-agent.ts';
 import { ORIGIN_FIXTURE } from './origin-fixture.ts';
@@ -395,4 +396,189 @@ describe('F5 — per-stage timings', () => {
       info.mockRestore();
     }
   }, 60_000);
+
+  // ...........................................................................
+  // What the review of #115 found: the figures were right for a one-shot
+  // `extract`, and wrong for every push a RUNNING agent makes — which is all
+  // of them in the lab the measurement exists for.
+
+  /**
+   * Starts a live sync over an in-memory db, as a running node has one.
+   * @param agent - The agent to start.
+   * @returns Its stop function, already registered for teardown.
+   */
+  const startSync = async (agent: FsAgent): Promise<() => void> => {
+    const io = new IoMem();
+    await io.init();
+    const db = new Db(io);
+    await db.core.createTableWithInsertHistory(createTreesTableCfg(TREE));
+    const connector = new Connector(db, Route.fromFlat(`/${TREE}`), new SocketMock(), {
+      causalOrdering: true,
+      includeClientIdentity: true,
+    });
+    const stop = await agent.syncToDb(db, connector, TREE);
+    stops.push(stop);
+    return stop;
+  };
+
+  it('measures a live push per cycle, not since the start-up scan', async () => {
+    // THE DEFECT THIS REPLACES. `_pushStartedAt` and the scan figures were set
+    // by `extract()`, which a running agent never calls — it authors through
+    // `_author`. So every live push reported the time since start-up, with
+    // start-up's scan figures: two small edits 400 ms apart were reported as
+    // 4 626 ms and 5 040 ms. Past three seconds of uptime that also made every
+    // push count as "slow", which walked it straight past the log's rate
+    // limit — the one thing the register asked for ("Full-Log darf nicht das
+    // gesamte System ausknocken").
+    await writeFile(join(dir, 'a.txt'), 'a'.repeat(5_000));
+    const reports: StageReport[] = [];
+    const agent = new FsAgent(dir, new BsMem(), {
+      ...ORIGIN_FIXTURE,
+      timeouts: { debounceMs: 20 },
+      onTimings: (r) => reports.push(r),
+    });
+    agents.push(agent);
+    await startSync(agent);
+    await sleep(900);
+    const startup = { ...agent.stageTimings };
+    reports.length = 0;
+
+    // Idle well past the "slow" threshold, so uptime and cycle time cannot be
+    // confused, then one small edit.
+    await sleep(ALWAYS_LOG_ABOVE_MS + 500);
+    await writeFile(join(dir, 'b.txt'), 'b'.repeat(5_000));
+    await sleep(900);
+
+    const pushes = reports.filter((r) => r.side === 'push');
+    expect(pushes.length, JSON.stringify(reports)).toBeGreaterThanOrEqual(1);
+    for (const p of pushes) {
+      expect(
+        p.totalMs,
+        `a push of one small file reported ${p.totalMs}ms — the age of the ` +
+          `start-up scan, not this cycle`,
+      ).toBeLessThan(ALWAYS_LOG_ABOVE_MS);
+    }
+    // And the scan figures are this cycle's, not the start-up scan's.
+    expect(agent.stageTimings['push.scan']).not.toBe(startup['push.scan']);
+  }, 60_000);
+
+  // ...........................................................................
+  it('does not report a re-announce as a push cycle', async () => {
+    // The stamp backoff re-sends a head authored minutes ago. Reporting that
+    // as a push would put the wait for the hub into the send side's figures,
+    // and the send side is what a budget is set from.
+    await writeFile(join(dir, 'a.txt'), 'a');
+    const reports: StageReport[] = [];
+    const agent = new FsAgent(dir, new BsMem(), {
+      ...ORIGIN_FIXTURE,
+      timeouts: { debounceMs: 20 },
+      onTimings: (r) => reports.push(r),
+    });
+    agents.push(agent);
+    await startSync(agent);
+    await sleep(900);
+    expect(reports.filter((r) => r.side === 'push').length).toBeGreaterThanOrEqual(1);
+    reports.length = 0;
+
+    // The same head on the wire again, with no scan behind it.
+    (agent as unknown as { _announceOwn(): void })._announceOwn();
+    expect(reports.filter((r) => r.side === 'push')).toEqual([]);
+  }, 60_000);
+
+  // ...........................................................................
+  it('survives a host whose reporting is async and rejects', async () => {
+    // `(report) => void` accepts an `async` function, and a host that posts
+    // its figures to an endpoint will write one. A rejection from it is an
+    // unhandled rejection, and Node ends the process on those by default: the
+    // folder sync would be killed by its own diagnostics.
+    const escaped: unknown[] = [];
+    const onUnhandled = (reason: unknown) => escaped.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const bs = new BsMem();
+      await writeFile(join(dir, 'f.txt'), 'f');
+      const sender = new FsAgent(dir, bs, ORIGIN_FIXTURE);
+      agents.push(sender);
+      const tree = await sender.extract();
+
+      const target = join(dir, 'target');
+      await mkdir(target, { recursive: true });
+      const receiver = new FsAgent(target, bs, {
+        ...ORIGIN_FIXTURE,
+        onTimings: async () => {
+          throw new Error('timings endpoint unreachable');
+        },
+      });
+      agents.push(receiver);
+      await receiver.restore(tree, target, { cleanTarget: true });
+      await sleep(50);
+
+      expect(escaped, 'an async host took the process with it').toEqual([]);
+      // And the apply still happened: the diagnostic failed, the work did not.
+      expect(await readFile(join(target, 'f.txt'), 'utf-8')).toBe('f');
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  }, 60_000);
+
+  // ...........................................................................
+  it('reports one apply for a restore nested inside another', async () => {
+    // What a merge does: it writes the paths it took from the other node
+    // through `restore`, then writes its conflicted copies itself. Those used
+    // to be fetched AFTER the inner restore had reported and reset
+    // `apply.fetch`, so their wait on the network landed in no report at all
+    // and turned up later hanging off the next `stageTimings` snapshot.
+    const bs = new BsMem();
+    await writeFile(join(dir, 'f.txt'), 'f');
+    const sender = new FsAgent(dir, bs, ORIGIN_FIXTURE);
+    agents.push(sender);
+    const tree = await sender.extract();
+
+    const target = join(dir, 'target');
+    await mkdir(target, { recursive: true });
+    const reports: StageReport[] = [];
+    const receiver = new FsAgent(target, bs, {
+      ...ORIGIN_FIXTURE,
+      onTimings: (r) => reports.push(r),
+    });
+    agents.push(receiver);
+
+    const inner = receiver as unknown as {
+      _applyWindow<T>(work: () => Promise<T>): Promise<T>;
+      _accumulate(stage: string, startedAt: number): void;
+    };
+    await inner._applyWindow(async () => {
+      await receiver.restore(tree, target, { cleanTarget: true });
+      // The conflicted-copy half, which happens after the inner restore.
+      inner._accumulate('apply.fetch', performance.now() - 250);
+    });
+
+    const applies = reports.filter((r) => r.side === 'apply');
+    expect(applies.length, JSON.stringify(applies)).toBe(1);
+    // The work done after the inner restore is IN the one report, not left
+    // for whatever cycle comes next.
+    expect(applies[0].stages['apply.fetch']).toBeGreaterThanOrEqual(250);
+  }, 60_000);
+
+  // ...........................................................................
+  describe('the log interval, as an environment sets it', () => {
+    // `RLJSON_FS_TIMINGS_MS=` is how a shell script unsets a value, and
+    // `Number('')` is 0 — which here means "no rate limit at all". Trying to
+    // turn the override off would have turned the full log on.
+    it('reads a blank variable as unset, not as zero', () => {
+      expect(timingsLogIntervalMs('')).toBe(1_000);
+      expect(timingsLogIntervalMs('   ')).toBe(1_000);
+      expect(timingsLogIntervalMs(undefined)).toBe(1_000);
+    });
+
+    it('takes a number, including a deliberate zero', () => {
+      expect(timingsLogIntervalMs('250')).toBe(250);
+      expect(timingsLogIntervalMs('0')).toBe(0);
+    });
+
+    it('falls back for anything that is not one', () => {
+      expect(timingsLogIntervalMs('soon')).toBe(1_000);
+      expect(timingsLogIntervalMs('-1')).toBe(1_000);
+    });
+  });
 });

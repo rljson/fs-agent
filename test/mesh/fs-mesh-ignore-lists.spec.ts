@@ -30,26 +30,38 @@
 import { join } from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { STAMP_ASK_MAX_MS } from '../../src/fs-agent.ts';
 import { buildFsMesh, type FsMesh } from './fs-mesh.ts';
 
 const root = (name: string) => join(process.cwd(), `test-temp-ignore-${name}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * How long one wait in this file may take, derived from what actually makes
+ * it slow.
+ *
+ * Alone, every wait here settles in one to three seconds. In a full run two
+ * of them went past a minute, on a different test each time — and the cause
+ * is in this package, not in the machine: a node that has announced a head
+ * and is waiting for the hub to stamp it re-asks on a doubling backoff capped
+ * at {@link STAMP_ASK_MAX_MS}. A wait that lands just after an ask pays that
+ * cap before anything moves again, and a settle may need more than one round.
+ *
+ * Four rounds, measured rather than reasoned to: three timed out on `a merge
+ * carries what the merging node ignores`, which heals a partition and then
+ * waits for the merge to reach the other node.
+ *
+ * An earlier revision of this branch used 120 s here and 420 s per test,
+ * carried over from the host application's `folder-delta` measurement (median
+ * 3.1 s, maximum 84.2 s). The number it produced was about right; the reason
+ * given for it was about a real network and real disks and said nothing about
+ * an in-process mesh. Same budget, now tied to what spends it — so the next
+ * person to see this time out knows to look at the backoff.
+ */
+const SETTLE_BUDGET_MS = 4 * STAMP_ASK_MAX_MS;
+
+/**
  * Waits until `check` holds.
- *
- * The budget is set from the MEASURED tail, not from what the wait usually
- * costs. Alone, every wait in this file settles in one to three seconds. In
- * a full run — 71 files, a worker each — two of them have now gone past a
- * minute, on a different test each time, and that is not load noise: it is
- * the same distribution the host application measured over twenty runs of
- * its `folder-delta` probe, median 3.1 s and maximum 84.2 s. A budget under
- * the measured maximum fails a working network, roughly one assertion in
- * twenty, and says nothing about which.
- *
- * 120 s is 1.4x that maximum, the same calibration the host application
- * settled on for the same reason. A poll that finds its answer in a second
- * still costs a second.
  * @param what - What is waited for, for the failure message.
  * @param check - The condition.
  * @param timeoutMs - How long to allow.
@@ -57,7 +69,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (
   what: string,
   check: () => Promise<boolean>,
-  timeoutMs = 120_000,
+  timeoutMs = SETTLE_BUDGET_MS,
 ): Promise<void> => {
   const deadline = Date.now() + timeoutMs;
   while (!(await check())) {
@@ -115,7 +127,7 @@ describe('per-node ignore lists', () => {
     await sleep(1_000);
     expect(await A.read('docs/old.bak')).toBe('v2');
     expect(await C.read('docs/old.bak')).toBe('v2');
-  }, 420_000);
+  }, 8 * STAMP_ASK_MAX_MS);
 
   // ...........................................................................
   it('with different lists from the start, nothing ignored arrives or goes', async () => {
@@ -148,7 +160,7 @@ describe('per-node ignore lists', () => {
     await until('B\'s edit on A', async () => (await A.read('src/a.ts')) === 'a2');
     expect(await A.files()).toEqual(['build/local.js', 'src/a.ts', 'src/b.ts']);
     expect(await A.read('build/local.js')).toBe('mine');
-  }, 420_000);
+  }, 8 * STAMP_ASK_MAX_MS);
 
   // ...........................................................................
   it('a pattern removed again takes the network\'s version first', async () => {
@@ -193,7 +205,7 @@ describe('per-node ignore lists', () => {
     // And from then on B syncs them like everything else.
     await B.write('y.bak', 'edited on B');
     await until('B\'s edit on A', async () => (await A.read('y.bak')) === 'edited on B');
-  }, 420_000);
+  }, 8 * STAMP_ASK_MAX_MS);
 
   // ...........................................................................
   it('a pattern removed while offline deletes nothing it could not fetch', async () => {
@@ -220,7 +232,7 @@ describe('per-node ignore lists', () => {
     await until('B\'s edit on A', async () => (await A.read('a.txt')) === 'edited offline');
     await until('y.bak on B', async () => (await B.read('y.bak')) === 'y');
     expect(await A.read('y.bak')).toBe('y');
-  }, 420_000);
+  }, 8 * STAMP_ASK_MAX_MS);
 
   // ...........................................................................
   it('a merge carries what the merging node ignores', async () => {
@@ -248,5 +260,5 @@ describe('per-node ignore lists', () => {
     expect(await A.files()).toEqual(['a.txt']);
     // One state, one name: the merge A made is the merge B made.
     await until('one head', async () => A.agent.ownHead === B.agent.ownHead);
-  }, 420_000);
+  }, 8 * STAMP_ASK_MAX_MS);
 });
