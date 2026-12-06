@@ -19,6 +19,6 @@
  * Setting it to zero says what is true of the fixture: this folder is the first
  * state of its own history, so there is nothing to join. It is not a way around
  * the behaviour — a test that means to exercise joining sets a real wait
- * instead, as `fs-mesh-matrix.spec.ts` does.
+ * instead, as `fs-mesh-matrix-join.spec.ts` does.
  */
 export const ORIGIN_FIXTURE = { joinWaitMs: 0 } as const;
