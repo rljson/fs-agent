@@ -1,6 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [Unreleased] — the all-gone floor judges a folder emptied, not one that shrinks
+
+- **More than `ALL_GONE_MIN_FILES` (10) files must disappear at once, and that
+  many or fewer remain.** Before, one file of a folder of eleven deleted was
+  refused — by the sender unwatched, by every receiver even watched — and
+  every receiver kept it and authored it again.
+
+## [0.2.12] — on the newest `@rljson` packages
 
 ### Built on the newest `@rljson` packages
 
