@@ -219,6 +219,30 @@ describe('a node comes back empty, or holding an older copy', () => {
     }
   }, 180_000);
 
+  it('a folder of eleven that loses one file by hand loses it everywhere', async () => {
+    // The all-gone floor judged it a collapse: every receiver kept the file
+    // and authored it again, so it came back on the machine that deleted it.
+    mesh = await buildFsMesh({
+      root: root('elevenminusone'),
+      names: ['A', 'B', 'C'],
+      seed: async (folders) => {
+        for (const folder of Object.values(folders)) {
+          for (let i = 0; i < 11; i++) {
+            await writeFile(join(folder, `doc-${i}.txt`), `content ${i}`);
+          }
+        }
+      },
+    });
+    expect((await mesh.converged({ timeoutMs: 60_000 })).converged).toBe(true);
+
+    await rm(join(mesh.node('A').folder, 'doc-0.txt'));
+    await sleep(6_000);
+    expect((await mesh.converged({ timeoutMs: 60_000 })).converged).toBe(true);
+    for (const name of ['A', 'B', 'C']) {
+      expect((await mesh.node(name).files()).length, name).toBe(10);
+    }
+  }, 180_000);
+
   // ...........................................................................
   // OPEN — measured: `A went back to last week's content`.
   //

@@ -3457,8 +3457,7 @@ export class FsAgent {
     const lost = deletedFiles.filter((p) => !stillThere.has(own.get(p) as string));
     const keep = new Set(
       (lost.length > MASS_DELETE_MIN_FILES && lost.length / held > MASS_DELETE_MAX_RATIO) ||
-        (lost.length > 0 && held > ALL_GONE_MIN_FILES &&
-          targetFiles.length <= ALL_GONE_MIN_FILES)
+        (lost.length > ALL_GONE_MIN_FILES && targetFiles.length <= ALL_GONE_MIN_FILES)
         ? lost
         : [],
     );
