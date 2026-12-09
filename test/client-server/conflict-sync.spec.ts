@@ -140,6 +140,8 @@ describe('end-to-end offline-edit conflict resolution (two clients)', () => {
     expect(got).toBe(true);
 
     // The linear history is no fork: B adopted A's head, nothing was merged.
+    // B writes the file before it records the head, so wait for the head too.
+    await until(() => b.agent.ownHead !== undefined);
     expect(b.agent.ownHead).toBe(a.agent.ownHead);
     expect((await readdir(b.folder)).some((n) => n.includes('conflicted copy')))
       .toBe(false);

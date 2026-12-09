@@ -1,19 +1,6 @@
 # Changelog
 
-## [Unreleased] — the all-gone floor judges a folder emptied, not one that shrinks
-
-- **More than `ALL_GONE_MIN_FILES` (10) files must disappear at once, and that
-  many or fewer remain.** Before, one file of a folder of eleven deleted was
-  refused — by the sender unwatched, by every receiver even watched — and
-  every receiver kept it and authored it again.
-- `large-file.spec.ts` gives every step of its 60 MB file 120 s: on a machine
-  that ran other suites at once a scan ran past its 15 s, and the test,
-  where nobody says a head again, waited for two versions that never met.
-  Main showed the same: two failures in five runs.
-
-## [0.2.12] — on the newest `@rljson` packages
-
-### One operation, one edit; a limit on what an edit adds; back to the head
+## [Unreleased] — one operation, one edit; a limit on what an edit adds; back to the head
 
 - **`operationQuietMs`** (off by default): local changes that follow each
   other closer than the window are one operation and go out as one edit,
@@ -38,6 +25,22 @@
 - **`restoreRevision` rejects with `GrowthRefusedError`** while local work is
   refused for its size: it could not record that work first, and its prune
   would delete files no other node has.
+- `conflict-sync.spec.ts` waits for B's head as well as its file: B writes
+  the file before it records the head, and under load the test read the
+  head in between.
+
+## [0.2.13] — the all-gone floor judges a folder emptied, not one that shrinks
+
+- **More than `ALL_GONE_MIN_FILES` (10) files must disappear at once, and that
+  many or fewer remain.** Before, one file of a folder of eleven deleted was
+  refused — by the sender unwatched, by every receiver even watched — and
+  every receiver kept it and authored it again.
+- `large-file.spec.ts` gives every step of its 60 MB file 120 s: on a machine
+  that ran other suites at once a scan ran past its 15 s, and the test,
+  where nobody says a head again, waited for two versions that never met.
+  Main showed the same: two failures in five runs.
+
+## [0.2.12] — on the newest `@rljson` packages
 
 ### Built on the newest `@rljson` packages
 

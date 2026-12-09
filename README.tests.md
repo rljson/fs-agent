@@ -8,8 +8,8 @@ found in the LICENSE file in the root of this package.
 
 # The test suite, as a document
 
-**78 files, 863 scenarios, 100 % coverage on statements, branches, functions and
-lines.** 862 must pass; one is committed inverted, and §2.11 says which and why.
+**78 files, 866 scenarios, 100 % coverage on statements, branches, functions and
+lines.** 865 must pass; one is committed inverted, and §2.11 says which and why.
 One command runs all of it:
 
 ```bash
@@ -25,7 +25,7 @@ four bugs, one scheduler. CI therefore sets `VITEST_MAX_WORKERS=1`: one file
 at a time. A developer machine has the cores, and there the suite runs in
 parallel in a fraction of the time.
 
-This document says what the suite actually proves, because the number 863 does
+This document says what the suite actually proves, because the number 866 does
 not. It is organised by the question answered rather than by file; the file
 index is at the end.
 
@@ -455,7 +455,7 @@ Open items are in
 ## 5. File index
 
 Counts are what `pnpm test` reports per file, so suites that generate cases in a
-loop are counted as they run. They sum to the 863 above.
+loop are counted as they run. They sum to the 866 above.
 
 ### Mesh tier
 
@@ -469,7 +469,7 @@ loop are counted as they run. They sum to the 863 above.
 | `mesh/fs-mesh-matrix-join.spec.ts` | 4 | the scenario matrix at mesh tier, the J rows (J4+J5, J6, J9 ×2) |
 | `mesh/fs-mesh-invariants.spec.ts` | 4 | invariants over the route, not the destination |
 | `mesh/fs-mesh-invariants-churn.spec.ts` | 3 | the same under random churn and partitions, three seeds |
-| `mesh/fs-mesh-wiped-and-reverted.spec.ts` | 7 | a node comes back empty, or holding an older copy |
+| `mesh/fs-mesh-wiped-and-reverted.spec.ts` | 8 | a node comes back empty, or holding an older copy |
 | `mesh/fs-mesh-ignore-lists.spec.ts` | 5 | per-node ignore lists: a pattern added, lists that differ, a pattern removed — online and offline — and a merge |
 | `mesh/fs-mesh-catchup-cost.spec.ts` | 2 | coming back does not cost what you missed |
 | `mesh/fs-mesh-operation.spec.ts` | 3 | a copy is one edit on the peers, a head during it is received after it, a node above its limit sends nothing and rolls back |
@@ -503,7 +503,7 @@ loop are counted as they run. They sum to the 863 above.
 | `fs-relate.spec.ts` | 11 | same / behind / ahead / fork / incomplete |
 | `fs-merge.spec.ts` | 22 | `merge3` — the conflict table by example — and copy naming |
 | `fs-stamps.spec.ts` | 11 | where each version reached the fleet, derived from payloads |
-| `fs-send.spec.ts` | 23 | the sender answers for its edits, a refusal holds its files, and an edit adds at most the limit (`planAuthoring`, `growthOf`) |
+| `fs-send.spec.ts` | 25 | the sender answers for its edits, a refusal holds its files, and an edit adds at most the limit (`planAuthoring`, `growthOf`) |
 | `fs-agent-operation.spec.ts` | 14 | one operation, one edit: the window, the forced pass, the cut, heads held while it is open, a head a queued pass holds, a failed end |
 | `fs-agent-growth-guard.spec.ts` | 13 | the limit on what an edit adds, the restore it refuses, and `rollBackToHead` |
 | `fs-collect-removals.spec.ts` | 26 | the removal walk, and `lastEditOf` |
