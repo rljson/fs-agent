@@ -534,7 +534,8 @@ converge:
 
 `planAuthoring` refuses an edit when files **disappeared** beyond the floors —
 more than `MASS_DELETE_MIN_FILES` (100) **and** more than `MASS_DELETE_MAX_RATIO`
-(0.3) of the folder, or all but `ALL_GONE_MIN_FILES` (10) of a larger one. A file
+(0.3) of the folder, or more than `ALL_GONE_MIN_FILES` (10) at once with that
+many or fewer left. A file
 disappeared when it is gone, its content is nowhere else in the folder, and the
 watcher did not see it go. That is the shape of a failed mount or a wiped drive,
 never of a person: nothing is authored, the folder keeps its head, and
