@@ -7,7 +7,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { DIR_MARKER } from '../src/fs-merge.ts';
-import { planAuthoring, type AuthoringQuestion } from '../src/fs-send.ts';
+import {
+  growthOf,
+  planAuthoring,
+  type AuthoringQuestion,
+} from '../src/fs-send.ts';
 
 const FLOORS = { minFiles: 100, maxRatio: 0.3, allGoneMinFiles: 10 };
 
@@ -149,6 +153,127 @@ describe('planAuthoring — a refusal holds its files until they are back', () =
     const folder = files(298);
     expect(ask(head, folder, [], [])).toMatchObject({ kind: 'author' });
     expect(ask(head, folder, [], ['not-a-file-here.txt'])).toMatchObject({
+      kind: 'author',
+    });
+  });
+});
+
+describe('growthOf — the new content an edit adds', () => {
+  /** Each path of `content` sized as `bytes` says, 1 byte otherwise. */
+  const sized = (
+    content: Map<string, string>,
+    bytes: Record<string, number> = {},
+  ): Map<string, number> =>
+    new Map([...content.keys()].map((path) => [path, bytes[path] ?? 1]));
+
+  it('counts the files whose content the head holds nowhere, largest first', () => {
+    const head = new Map([['a.txt', 'a0']]);
+    const folder = new Map([
+      ['a.txt', 'a1'],
+      ['b.txt', 'b0'],
+      ['dir', DIR_MARKER],
+    ]);
+    expect(
+      growthOf(folder, head, sized(folder, { 'a.txt': 30, 'b.txt': 50 })),
+    ).toEqual({ bytes: 80, paths: ['b.txt', 'a.txt'] });
+  });
+
+  it('counts nothing for a move, a rename or a copy of content the head has', () => {
+    const head = new Map([['old/a.txt', 'a0']]);
+    const folder = new Map([
+      ['new/a.txt', 'a0'],
+      ['new/copy of a.txt', 'a0'],
+    ]);
+    expect(growthOf(folder, head, sized(folder, { 'new/a.txt': 99 }))).toEqual({
+      bytes: 0,
+      paths: [],
+    });
+  });
+
+  it('counts one content once, and names every path that holds it', () => {
+    const folder = new Map([
+      ['x.txt', 'same'],
+      ['y.txt', 'same'],
+    ]);
+    expect(growthOf(folder, new Map(), sized(folder, { 'x.txt': 7, 'y.txt': 7 }))).toEqual({
+      bytes: 7,
+      paths: ['x.txt', 'y.txt'],
+    });
+  });
+
+  it('orders paths of one size by name, whichever way they come', () => {
+    const folder = new Map([
+      ['d.txt', 'd0'],
+      ['b.txt', 'b0'],
+      ['big.bin', 'g0'],
+      ['c.txt', 'c0'],
+      ['a.txt', 'a0'],
+    ]);
+    expect(growthOf(folder, new Map(), sized(folder, { 'big.bin': 9 })).paths).toEqual([
+      'big.bin',
+      'a.txt',
+      'b.txt',
+      'c.txt',
+      'd.txt',
+    ]);
+  });
+
+  it('counts a file of unknown size as nothing', () => {
+    expect(growthOf(new Map([['a.txt', 'a0']]), new Map(), new Map())).toEqual({
+      bytes: 0,
+      paths: ['a.txt'],
+    });
+  });
+});
+
+describe('planAuthoring — an edit adds at most the limit', () => {
+  const askSized = (
+    head: Map<string, string>,
+    folder: Map<string, string>,
+    growthLimit: number,
+    extra: Partial<AuthoringQuestion> = {},
+  ) =>
+    planAuthoring({
+      head,
+      folder,
+      watched: new Set(),
+      ...FLOORS,
+      sizes: new Map([...folder.keys()].map((path) => [path, 10])),
+      growthLimit,
+      ...extra,
+    });
+
+  it('refuses an edit that adds more than the limit', () => {
+    expect(askSized(files(2), files(5), 29)).toEqual({
+      kind: 'tooLarge',
+      growth: { bytes: 30, paths: ['f2.txt', 'f3.txt', 'f4.txt'] },
+      limit: 29,
+    });
+  });
+
+  it('authors an edit that adds exactly the limit', () => {
+    expect(askSized(files(2), files(5), 30)).toMatchObject({ kind: 'author' });
+  });
+
+  it('judges a disappearance first', () => {
+    const folder = files(10, 'n');
+    expect(askSized(files(300), folder, 0).kind).toBe('refused');
+  });
+
+  it('judges nothing without a limit, whatever the sizes', () => {
+    expect(
+      planAuthoring({
+        head: files(1),
+        folder: files(3),
+        watched: new Set(),
+        ...FLOORS,
+        sizes: new Map([['f2.txt', 1e12]]),
+      }),
+    ).toMatchObject({ kind: 'author' });
+  });
+
+  it('judges the sizes it is given, and none when it is given none', () => {
+    expect(askSized(files(1), files(3), 0, { sizes: undefined })).toMatchObject({
       kind: 'author',
     });
   });
