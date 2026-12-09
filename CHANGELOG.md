@@ -1,6 +1,17 @@
 # Changelog
 
-## [Unreleased]
+## [Unreleased] — the all-gone floor judges a folder emptied, not one that shrinks
+
+- **More than `ALL_GONE_MIN_FILES` (10) files must disappear at once, and that
+  many or fewer remain.** Before, one file of a folder of eleven deleted was
+  refused — by the sender unwatched, by every receiver even watched — and
+  every receiver kept it and authored it again.
+- `large-file.spec.ts` gives every step of its 60 MB file 120 s: on a machine
+  that ran other suites at once a scan ran past its 15 s, and the test,
+  where nobody says a head again, waited for two versions that never met.
+  Main showed the same: two failures in five runs.
+
+## [0.2.12] — on the newest `@rljson` packages
 
 ### One operation, one edit; a limit on what an edit adds; back to the head
 
