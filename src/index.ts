@@ -19,15 +19,18 @@ export {
 } from './fs-signals.ts';
 export {
   BlobUnavailableError,
+  ALWAYS_LOG_ABOVE_MS,
   DiskFullError,
   FsAgent,
   MassDeleteRefusedError,
   PartialRestoreError,
   RestoreIncompleteError,
   SYNC_ERROR_FILE,
+  TIMINGS_LOG_INTERVAL_MS,
   UnwritablePathError,
   type FsAgentOptions,
   type RestoreOptions,
+  type StageReport,
   type TimeoutConfig,
 } from './fs-agent.ts';
 export {

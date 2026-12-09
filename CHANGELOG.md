@@ -13,6 +13,27 @@
 
 ## [0.2.12] — on the newest `@rljson` packages
 
+### What each phase of a sync costs (ONE-445)
+
+- A folder sync measures itself phase by phase instead of end to end:
+  `push.scan`, `push.hash`, `push.store`, `push.announce`, `apply.fetch`
+  and `apply.write`. Until now only the total was measured, so every time
+  budget in the test suite was set from one number — 3 s on average, 84 s
+  at worst — and guessed.
+- `FsAgentOptions.onTimings(report)` hands a host a `StageReport` per
+  finished cycle. It may be `async`; a rejection is swallowed rather than
+  left to end the process.
+- `FsAgentOptions.logTimings` writes one line per cycle, off by default,
+  rate-limited to one per second with cycles over 3 s never held back.
+  `RLJSON_FS_TIMINGS_MS` changes the gap; a blank value reads as unset.
+- A push cycle is measured **from the scan it is authored from**, and a
+  re-announce without a scan is not a cycle. An apply reports once, with
+  everything its nested restores did, the tree fetch included.
+- Tests no longer leak watchers: a failing assertion used to leave one
+  running, which held the folder and failed every later test in the file
+  in its teardown. `fs-agent.spec.ts` went from 12 red in over 10 minutes
+  to 82 green in 33 s.
+
 ### Built on the newest `@rljson` packages
 
 - `@rljson/db`, `@rljson/io` and `@rljson/rljson` are the newest

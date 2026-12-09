@@ -44,6 +44,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FsAgent } from '../src/fs-agent.ts';
 
+/**
+ * Characters Windows refuses in a filename outright.
+ *
+ * Not a limitation of this package: `writeFile` on a name containing one of
+ * them fails with ENOENT before anything here is involved, so a test that
+ * uses one asserts nothing on three machines in four and simply cannot pass
+ * on them. The names are still carried on POSIX, where they are legal and
+ * where a `?` genuinely does break a URL encode somewhere in a stack.
+ *
+ * `/` is absent on purpose — these tests use it as the path separator it is.
+ */
+const WIN32_FORBIDDEN =
+  process.platform === 'win32' ? /[<>:"|?*]/ : /(?!)/;
+
 /** "Größe.txt" composed: ö is one codepoint. */
 const NFC = 'Größe.txt';
 /** The same name decomposed: o followed by a combining diaeresis. */
@@ -195,6 +209,39 @@ describe('filenames: unicode and case', () => {
   }, 60_000);
 
   // ...........................................................................
+  it('does not prune the file the tree merely spells differently', async () => {
+    // The dangerous half of the case question, and the one no other test
+    // reaches: `cleanTarget` removes what the tree does not list, and on a
+    // case-INSENSITIVE filesystem the entry on disk is the very file the tree
+    // asked for under another spelling. Deleting it as "extraneous" deletes
+    // the file that was just written.
+    //
+    // Both answers are correct, on the right filesystem, which is why the
+    // assertion is about the FILE rather than about a name: exactly one file
+    // of that name survives and it holds the tree's content. On Windows and
+    // macOS that is the one entry there ever was; on Linux the old one is
+    // pruned and the new one stands beside where it was.
+    const { a, b } = pair();
+    await writeFile(join(base, 'a', 'angebot.docx'), 'from the tree');
+    // The receiver already holds it under the other spelling.
+    await writeFile(join(base, 'b', 'Angebot.docx'), 'older local copy');
+
+    expect(await sync(a, b)).toBeUndefined();
+
+    const landed = (await readdir(join(base, 'b'))).filter(
+      (n) => !n.startsWith('.'),
+    );
+    const matching = landed.filter((n) => /^angebot\.docx$/i.test(n));
+    expect(
+      matching.length,
+      `cleanTarget left ${JSON.stringify(landed)}`,
+    ).toBe(1);
+    expect(await readFile(join(base, 'b', matching[0]), 'utf-8')).toBe(
+      'from the tree',
+    );
+  }, 60_000);
+
+  // ...........................................................................
   it('carries the awkward names a real folder contains', async () => {
     // Not edge cases for their own sake: every one of these is in somebody's
     // documents folder. A name that breaks a path join, a shell quote or a
@@ -212,7 +259,7 @@ describe('filenames: unicode and case', () => {
       '100% fertig.txt',
       'dash-and_underscore.txt',
       'Ordner mit Leerzeichen/datei.txt',
-    ];
+    ].filter((name) => !WIN32_FORBIDDEN.test(name));
     for (const name of names) {
       await mkdir(join(base, 'a', name, '..'), { recursive: true });
       await writeFile(join(base, 'a', name), `content of ${name}`);
