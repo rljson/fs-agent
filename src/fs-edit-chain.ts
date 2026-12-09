@@ -690,6 +690,10 @@ export class FsEditChain {
  * taking everybody's copy is the measured failure
  * (`a small folder survives a wiped peer too`, 40 files).
  *
+ * More than this many must vanish at once, leaving this many or fewer: a
+ * folder of eleven that loses one file has not lost its whole content, and
+ * refusing it kept that file on every receiver and authored it again.
+ *
  * It is a refusal and not a question, because the agent has no one to ask.
  * The decision called for *"protect, and ask"*; the asking belongs to a host
  * that can show a user a dialogue, and until one does this errs towards

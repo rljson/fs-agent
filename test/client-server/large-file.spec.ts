@@ -144,9 +144,20 @@ describe('a file above the socket cap, over real Socket.IO', () => {
       new SocketIoBridge(socket),
       SYNC,
     );
+    // Every step moves 60 MB: scanning and hashing it, reading its tree,
+    // writing it. On a machine that runs other suites at once, a step took
+    // longer than its default (`extract` 15 s): it ran out, left its error in
+    // `.sync-errors.log`, and with nobody here to say the head again the two
+    // nodes stayed apart. These tests are about the content, not the time.
     const agent = new FsAgent(folder, client.bs!, {
       ...ORIGIN_FIXTURE,
-      timeouts: { debounceMs: 100, restore: 120_000 },
+      timeouts: {
+        debounceMs: 100,
+        dbQuery: 120_000,
+        fetchTree: 120_000,
+        extract: 120_000,
+        restore: 120_000,
+      },
     });
     return { name, folder, socket, client, db, connector, agent, stops: [] };
   };

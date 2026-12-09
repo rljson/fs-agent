@@ -102,6 +102,17 @@ describe('planAuthoring — the sender answers for its edits', () => {
     expect(ask(files(40), new Map())).toMatchObject({ kind: 'refused', held: 40 });
   });
 
+  it('authors one file of eleven gone, and ten of twenty: a folder that shrinks', () => {
+    // Every cleanup on the lab that took a folder to ten or fewer was refused.
+    expect(ask(files(11), files(10)).kind).toBe('author');
+    expect(ask(files(20), files(10)).kind).toBe('author');
+  });
+
+  it('refuses more than ten files gone at once with ten or fewer left', () => {
+    expect(ask(files(21), files(10)).kind).toBe('refused');
+    expect(ask(files(14), new Map()).kind).toBe('refused');
+  });
+
   it('authors emptying a small folder, and a watched emptying of a large one', () => {
     expect(ask(files(8), new Map()).kind).toBe('author');
     const head = files(40);

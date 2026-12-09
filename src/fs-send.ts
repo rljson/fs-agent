@@ -22,7 +22,7 @@ export interface AuthoringQuestion {
   minFiles: number;
   /** Above `minFiles`, the largest share of the folder that may disappear. */
   maxRatio: number;
-  /** A folder holding more than this may not end up with this many or fewer. */
+  /** More files than this may not disappear at once and leave this many or fewer. */
   allGoneMinFiles: number;
   /**
    * Paths an earlier refusal held back. While any of them is still gone, the
@@ -55,7 +55,7 @@ export type AuthoringPlan =
  * - the watcher did not see them go, so a person deleting files while the
  *   agent runs is an ordinary edit;
  * - it is large: more than `minFiles` and more than `maxRatio` of the folder,
- *   or a folder of more than `allGoneMinFiles` left with that many or fewer —
+ *   or more than `allGoneMinFiles` gone at once with that many or fewer left —
  *   or it is still part of a disappearance an earlier refusal held back.
  *
  * A few files deleted while the agent was down stay below the floors and are
@@ -104,10 +104,10 @@ export const planAuthoring = (q: AuthoringQuestion): AuthoringPlan => {
   );
   const mass =
     disappeared.length > q.minFiles && disappeared.length / held > q.maxRatio;
+  // A folder emptied: more than the floor gone at once, the floor or fewer
+  // left. One file of eleven deleted is no collapse.
   const allGone =
-    disappeared.length > 0 &&
-    held > q.allGoneMinFiles &&
-    remaining <= q.allGoneMinFiles;
+    disappeared.length > q.allGoneMinFiles && remaining <= q.allGoneMinFiles;
   const heldBack = q.heldBack ?? NOTHING_HELD;
   const stillHeld = disappeared.some((path) => heldBack.has(path));
 
