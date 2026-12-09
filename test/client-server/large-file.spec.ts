@@ -189,10 +189,20 @@ describe('a file above the socket cap, over real Socket.IO', () => {
 
     a = await mkNode('A');
     b = await mkNode('B');
+    // Each node's own error log goes into the failure message. Without it this
+    // suite reports a stall as nothing but `Timed out after 120000 ms`, and
+    // finding out WHY cost two full runs — the node had written the reason
+    // down the whole time, into a file the message did not mention.
     folders = async () =>
       JSON.stringify({
         A: await filesIn(a.folder),
         B: await filesIn(b.folder),
+        logA: await readFile(join(a.folder, '.sync-errors.log'), 'utf8').catch(
+          () => '',
+        ),
+        logB: await readFile(join(b.folder, '.sync-errors.log'), 'utf8').catch(
+          () => '',
+        ),
       });
     await startSync(a);
     await startSync(b);

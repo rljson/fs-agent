@@ -418,6 +418,26 @@ that authoring needs too, and the node would go silent about its own work. A
 timed-out apply is not adopted; the lock is released, and the head is tried again
 the next time the hub says it.
 
+### A locked file is "not yet", not "no"
+
+One failure does not wait for the hub: a file that could not be written because
+something holds it open. `PartialRestoreError` has always meant "the bytes are
+here, the file is busy", and the receive loop now acts on that — the head is
+heard again after a rising, bounded set of pauses (`LOCKED_RETRY_MS`, about a
+minute over five tries), and after the last one the hub's next word takes over
+as before.
+
+The holder is usually **this node**. The scanner opens a changed file to store
+its bytes, and on Windows that handle refuses the rename an apply makes onto
+the same path. The rename's own retries cover a colliding write, measured in
+hundreds of milliseconds; they do not cover a scan of a large file. Measured on
+60 MB: the apply was abandoned, nothing retried it, and two nodes that had both
+edited that file never saw each other's version — with a complete chain and a
+healthy link.
+
+Everything else keeps the old behaviour. A blob nobody holds may never become
+fetchable, and a node that re-asked for it would ask forever.
+
 ## The conflict table
 
 A fork is merged path by path against the **base** — the common ancestor
