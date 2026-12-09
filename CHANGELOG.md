@@ -13,6 +13,21 @@
 
 ## [0.2.12] — on the newest `@rljson` packages
 
+### A locked file no longer costs a node the edit it was carrying
+
+- A receive that could not write a file because something held it open is
+  now heard again, after rising and bounded pauses (`LOCKED_RETRY_MS`,
+  about a minute over five tries). `PartialRestoreError` has always meant
+  "the bytes are here, the file is busy"; until now every failed receive
+  alike waited for the hub to say its state again.
+- The holder is usually the node itself: the scanner opens a changed file
+  to store its bytes, and on Windows that handle refuses the rename an
+  apply makes onto the same path. On a 60 MB file the apply was abandoned
+  and never retried, and two nodes that had both edited that file never
+  saw each other's version — with a complete chain and a healthy link.
+- Everything other than a locked file keeps the behaviour it had: a blob
+  nobody holds may never become fetchable, and re-asking would never end.
+
 ### Built on the newest `@rljson` packages
 
 - `@rljson/db`, `@rljson/io` and `@rljson/rljson` are the newest

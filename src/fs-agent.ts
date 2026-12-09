@@ -351,6 +351,22 @@ const sameList = (a: readonly string[], b: readonly string[]): boolean =>
 export const RECEIVE_AGAIN_MAX = 3;
 
 /**
+ * The pauses before receiving a head again that a locked file stopped.
+ *
+ * Rising, and ending: the first pauses cover this node's own scanner holding a
+ * file it is reading into blob storage, which is over in seconds even for a
+ * large file; the last ones cover a copy still running. Something that holds a
+ * file for longer than the sum of these is a person working in it, and the
+ * right answer there is to stop asking and let the hub's next word bring the
+ * head back.
+ *
+ * Totals about a minute over five tries.
+ */
+export const LOCKED_RETRY_MS: readonly number[] = [
+  1_000, 3_000, 6_000, 15_000, 30_000,
+];
+
+/**
  * How soon a node announces its head again when a merge still lacks its own
  * stamp — doubling each time, up to {@link STAMP_ASK_MAX_MS}.
  */
@@ -1052,6 +1068,7 @@ export class FsAgent {
    */
   dispose(): void {
     this._endJoinWait();
+    this._endLockedRetry();
   }
 
   /**
@@ -3004,6 +3021,7 @@ export class FsAgent {
     return () => {
       this._authorSoon = undefined;
       if (debounce) clearTimeout(debounce);
+      this._endLockedRetry();
       this._scanner.offChange(onChange);
       this._scanner.stopWatch();
     };
@@ -3270,8 +3288,17 @@ export class FsAgent {
           this._writing(() => receive(head, this._receiveDeps())),
         ).catch((err): ReceiveOutcome => {
           this._writeSyncError('receive', err);
+          // A locked file is a "not yet", and {@link PartialRestoreError} says
+          // so: the bytes are here, the file is merely busy. Everything else
+          // waits for the hub to say its state again, which is right for a
+          // decision this node cannot make on its own — and wrong for this
+          // one, where waiting is the whole fix.
+          if (err instanceof PartialRestoreError) this._retryWhenUnlocked(head);
           return 'blocked';
         });
+        // Anything but `blocked` means the apply got through, so a wait for a
+        // held file has done its job and the next lock starts counting afresh.
+        if (outcome !== 'blocked') this._endLockedRetry();
         if (outcome !== 'in-sync') {
           console.log(
             `${this._tag} received ${head.slice(0, 8)}… on ` +
@@ -3284,6 +3311,56 @@ export class FsAgent {
       this._receiving = undefined;
     });
   }
+
+  /**
+   * Hears a head again, later, because a file it had to write was held open.
+   *
+   * WHY THIS EXISTS AT ALL. A receive that throws is logged and left: the head
+   * is retried only when the hub says its state again. For a locked file that
+   * is the wrong answer twice over. The lock is temporary by definition, and
+   * the thing most likely to be holding the file is THIS NODE — the scanner
+   * reads a changed file to store its bytes, and on Windows that open refuses
+   * the rename an apply makes onto the same path. A large file makes the
+   * window wide: measured on a 60 MB file under load, the scan held it for
+   * longer than the half-second of rename retries covers, the apply was
+   * abandoned, and nothing tried again. Two nodes that had both edited that
+   * file never saw each other's version, with a complete chain and a healthy
+   * link.
+   *
+   * Backed off and bounded, because the other thing that holds a file is a
+   * person with it open in an editor, and that can last all afternoon. After
+   * the last pause this gives up and the hub's next word is the fallback
+   * again — which is the right owner for a wait that long.
+   * @param head - The head to receive again.
+   */
+  private _retryWhenUnlocked(head: string): void {
+    const was = this._lockedRetry;
+    const times = was?.head === head ? was.times + 1 : 1;
+    if (was) clearTimeout(was.timer);
+    if (times > LOCKED_RETRY_MS.length) {
+      this._lockedRetry = undefined;
+      return;
+    }
+    const timer = setTimeout(() => {
+      this._heard ??= head;
+      this._drain();
+    }, LOCKED_RETRY_MS[times - 1]);
+    timer.unref?.();
+    this._lockedRetry = { head, times, timer };
+  }
+
+  /** Stops waiting for a held file to be let go. */
+  private _endLockedRetry(): void {
+    if (this._lockedRetry) clearTimeout(this._lockedRetry.timer);
+    this._lockedRetry = undefined;
+  }
+
+  /** The head waiting for a held file to be let go, while one waits. */
+  private _lockedRetry?: {
+    head: string;
+    times: number;
+    timer: ReturnType<typeof setTimeout>;
+  };
 
   /**
    * Keeps `antiEntropyStatus` true to what the last head from the hub made
