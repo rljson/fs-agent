@@ -8,8 +8,8 @@ found in the LICENSE file in the root of this package.
 
 # The test suite, as a document
 
-**75 files, 823 scenarios, 100 % coverage on statements, branches, functions and
-lines.** 822 must pass; one is committed inverted, and §2.11 says which and why.
+**78 files, 866 scenarios, 100 % coverage on statements, branches, functions and
+lines.** 865 must pass; one is committed inverted, and §2.11 says which and why.
 One command runs all of it:
 
 ```bash
@@ -25,7 +25,7 @@ four bugs, one scheduler. CI therefore sets `VITEST_MAX_WORKERS=1`: one file
 at a time. A developer machine has the cores, and there the suite runs in
 parallel in a fraction of the time.
 
-This document says what the suite actually proves, because the number 823 does
+This document says what the suite actually proves, because the number 866 does
 not. It is organised by the question answered rather than by file; the file
 index is at the end.
 
@@ -35,9 +35,9 @@ index is at the end.
 
 | tier | what it is | files |
 | --- | --- | --- |
-| **mesh** | a real `Server`, real sockets (`createSocketPair`), real watchers, real files on disk, two to four nodes, with cuts, heals, mutes, deafenings and stopped processes | 16 |
+| **mesh** | a real `Server`, real sockets (`createSocketPair`), real watchers, real files on disk, two to four nodes, with cuts, heals, mutes, deafenings and stopped processes | 17 |
 | **client–server** | two or three clients and a real hub, each suite run **twice** — once over `SocketMock`, once over a real socket.io server configured at production's 50 MB limit | 7 |
-| **unit / decision** | one agent, or a pure function with no filesystem and no clock | 55 |
+| **unit / decision** | one agent, or a pure function with no filesystem and no clock | 57 |
 
 A decision-tier test proves a RULE. It does not prove the rule is ever
 reached, and the difference has cost this package real defects: every decision
@@ -290,6 +290,33 @@ holds the single-node rules — a restore into the folder skips what it ignores
 and never removes an ignored entry to make room — and the guard: a node whose
 visible files all vanished is refused however many it carries.
 
+### 2.7c That an operation goes out as one edit, and an edit adds at most the limit
+
+`mesh/fs-mesh-operation.spec.ts` (3) runs it on real sockets: twenty files
+copied in one by one reach both peers as **one** entry on the writer; a head
+that arrives during the copy is received after it and the fleet converges on
+both; a node above its limit sends nothing — no peer ever holds the file —
+takes a peer's edit meanwhile, and after `rollBackToHead` is in step again.
+
+`fs-agent-operation.spec.ts` (14) holds the window's rules on one agent: one
+edit for a trickle of writes, an origin started with one root, a pass forced
+every window while the events never stop, the cut at `operationMaxMs` and its
+signal, a file still being written keeping the operation open, no head applied
+while it is open, nothing sent when the folder is back at its head, the limit
+judged while the operation grows, and the operation dropped on `stop()` and
+`dispose()`. The end of an operation scans afresh: on Windows a deletion
+reaches the watcher only after its retries, and the watcher's last pass still
+held the file — measured as an edit for a file already gone.
+
+`fs-agent-growth-guard.spec.ts` (13) is the limit and the way back: refused,
+said once, named by `growthRefusal`; sent again below the limit; the root
+judged like any edit; a move counting nothing; `restoreRevision` refused while
+work is; and `rollBackToHead` moving changes, new directories and a directory
+that replaced a file aside, writing the head back, numbering a second rollback
+in the same second, and leaving — not overwriting — a path it cannot move.
+`fs-send.spec.ts` proves `growthOf` and the limit in `planAuthoring` without a
+filesystem.
+
 ### 2.8 That a hostile or broken filesystem breaks only itself
 
 | suite | what it survives |
@@ -428,7 +455,7 @@ Open items are in
 ## 5. File index
 
 Counts are what `pnpm test` reports per file, so suites that generate cases in a
-loop are counted as they run. They sum to the 823 above.
+loop are counted as they run. They sum to the 866 above.
 
 ### Mesh tier
 
@@ -442,9 +469,10 @@ loop are counted as they run. They sum to the 823 above.
 | `mesh/fs-mesh-matrix-join.spec.ts` | 4 | the scenario matrix at mesh tier, the J rows (J4+J5, J6, J9 ×2) |
 | `mesh/fs-mesh-invariants.spec.ts` | 4 | invariants over the route, not the destination |
 | `mesh/fs-mesh-invariants-churn.spec.ts` | 3 | the same under random churn and partitions, three seeds |
-| `mesh/fs-mesh-wiped-and-reverted.spec.ts` | 7 | a node comes back empty, or holding an older copy |
+| `mesh/fs-mesh-wiped-and-reverted.spec.ts` | 8 | a node comes back empty, or holding an older copy |
 | `mesh/fs-mesh-ignore-lists.spec.ts` | 5 | per-node ignore lists: a pattern added, lists that differ, a pattern removed — online and offline — and a merge |
 | `mesh/fs-mesh-catchup-cost.spec.ts` | 2 | coming back does not cost what you missed |
+| `mesh/fs-mesh-operation.spec.ts` | 3 | a copy is one edit on the peers, a head during it is received after it, a node above its limit sends nothing and rolls back |
 | `fs-conflict-rules.spec.ts` | 8 | the conflict table C1–C6 on disks, and C3 before a stamp is known |
 | `fs-agent-history.spec.ts` | 12 | the history a host shows — a pull, a merge, one order — and going back to a revision exactly |
 | `fs-editor-patterns.spec.ts` | 6 | how real programs save |
@@ -475,7 +503,9 @@ loop are counted as they run. They sum to the 823 above.
 | `fs-relate.spec.ts` | 11 | same / behind / ahead / fork / incomplete |
 | `fs-merge.spec.ts` | 22 | `merge3` — the conflict table by example — and copy naming |
 | `fs-stamps.spec.ts` | 11 | where each version reached the fleet, derived from payloads |
-| `fs-send.spec.ts` | 13 | the sender answers for its edits, and a refusal holds its files (`planAuthoring`) |
+| `fs-send.spec.ts` | 25 | the sender answers for its edits, a refusal holds its files, and an edit adds at most the limit (`planAuthoring`, `growthOf`) |
+| `fs-agent-operation.spec.ts` | 14 | one operation, one edit: the window, the forced pass, the cut, heads held while it is open, a head a queued pass holds, a failed end |
+| `fs-agent-growth-guard.spec.ts` | 13 | the limit on what an edit adds, the restore it refuses, and `rollBackToHead` |
 | `fs-collect-removals.spec.ts` | 26 | the removal walk, and `lastEditOf` |
 | `fs-edit-chain.spec.ts` | 16 | the chain |
 | `fs-plan-join.spec.ts` | 9 | joining, decided before anything is written |

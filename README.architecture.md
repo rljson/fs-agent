@@ -365,6 +365,20 @@ lag the disk, and authoring the absence of a file the agent wrote a moment ago
 would delete it everywhere. Then the tree is stored, an entry is appended with
 `previous: [ownHead]`, the head moves, and it is announced.
 
+**One operation, one edit** (`operationQuietMs`, off by default). With a
+window set, a watcher pass that finds local work opens an **operation** and
+authors nothing; the operation ends once no watcher event came for the window,
+and then one edit is authored for all of it, from a fresh scan. A folder copied
+in file by file is therefore one entry, and the limit below judges all of it.
+While an operation is open, or a pass that may open one is due, the agent
+applies no head: it keeps the newest one heard and receives it right after —
+so the work is still authored before any head is judged. A file still being
+written (deferred by the settle rule) keeps the operation open; past
+`operationMaxMs` it is sent all the same, with an `operation/cut` signal. While
+the watcher's events never stop, a pass is still forced every window, so the
+operation opens and its longest time counts. The agent's own writes leave the
+folder equal to its head, so they open no operation.
+
 The first state of a folder with no history is its **root**: `previous: []`,
 nothing stated, and a `timeId` derived from the tree (`0:<treeRef>`) — so two
 nodes that start from the same content write the *same* root, and no fleet ever
@@ -531,6 +545,19 @@ stays refused while any of it is gone; a held file is let go when it is back,
 when the head no longer has it, or when the watcher sees it deleted after it
 came back.
 
+**An edit adds at most the limit** (`growthLimit`, off by default). New content
+is what the own head holds nowhere — what every peer would have to fetch; a
+move, a rename or a copy inside the folder adds nothing, and one content counts
+once. An edit above the limit is not authored: nothing is stored, appended or
+announced, so nothing travels, and `growth/refused` (**required**) says so once.
+The refusal holds by itself — every pass judges again — and `growthRefusal`
+names it until the folder adds no more than the limit: rolled back
+(`rollBackToHead`), left out by the ignore list, or under a raised limit. The
+first state of a folder and a joining node's new work count like any edit; a
+pull counts nothing. Only the sending stops: heads from others are applied
+where they do not touch the refused work, and where they do the apply stops
+as it always does. A disappearance is judged first.
+
 ### At the receiver
 
 An apply that would **lose** more than the same floors — content the target tree
@@ -686,9 +713,23 @@ that safe:
   refused restore had already overwritten what the tree holds, and the watcher
   recorded that half as an edit.
 
+While local work is refused for its size the restore cannot record it, and its
+prune would delete files no other node has; it rejects with a
+`GrowthRefusedError` and changes nothing.
+
 A prune with `cleanTarget` touches content only: what the scanner ignores — the
 agent's own state and signal log, `.fsagent-recovered/`, the host's ignore
 list — is in no tree, so no tree's absence can delete it.
+
+**Going back to the own head is not an edit.** `rollBackToHead` takes the folder
+back to the state its head describes and authors nothing: every new or changed
+path moves into `.fsagent-recovered/rollback <time>/` under its path — a new
+directory with everything in it, the way a join sets files aside — and then the
+head's versions of the changed and deleted paths are written. Nothing is
+deleted and nothing leaves the machine; on the same drive this renames. A path
+that cannot be moved is left where it is and not overwritten, and
+`growth/rolledBack` turns **required**. It waits, like a restore, until no file
+is still being written.
 
 ## What grows, and what bounds it
 

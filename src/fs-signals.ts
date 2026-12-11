@@ -62,7 +62,20 @@ export type FsSignalKind =
   /** A divergence was found that cannot be repaired without losing work. */
   | 'repair/blocked'
   /** A path could not be written: locked, impossible, or the disk is full. */
-  | 'path/unwritable';
+  | 'path/unwritable'
+  /**
+   * Local work adds more new content than the limit, so none of it was sent;
+   * it stays that way until a person rolls it back, takes it out of the sync
+   * or raises the limit.
+   */
+  | 'growth/refused'
+  /** The folder was put back to its head; the local work was kept aside. */
+  | 'growth/rolledBack'
+  /**
+   * An operation was still going on after its longest time, so what it had
+   * written so far was sent, and the rest follows as another edit.
+   */
+  | 'operation/cut';
 
 /** Who or what chose the outcome. */
 export type FsSignalDecidedBy =

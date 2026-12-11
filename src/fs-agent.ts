@@ -32,6 +32,7 @@ import { FsDbAdapter, StoreFsTreeOptions } from './fs-db-adapter.ts';
 import {
   FsSignals,
   SIGNAL_LOG_FILE,
+  SIGNAL_PATHS_MAX,
   type FsSignal,
   } from './fs-signals.ts';
 import { ALL_GONE_MIN_FILES, FsEditChain, planJoin } from './fs-edit-chain.ts';
@@ -57,6 +58,7 @@ import {
   type Relation,
 } from './fs-receive.ts';
 import { planAuthoring } from './fs-send.ts';
+import type { Growth } from './fs-send.ts';
 import { FsStamps } from './fs-stamps.ts';
 import { FsScanner, FsTree } from './fs-scanner.ts';
 
@@ -150,6 +152,42 @@ export interface FsAgentOptions {
   joinWaitMs?: number;
 
   /**
+   * How long the folder has to be quiet before its local changes are sent,
+   * in milliseconds. Default `0`: an edit after every debounce.
+   *
+   * **One operation, one edit.** Above zero, the changes that follow each
+   * other closer than this — a folder copied in file by file, a program
+   * saving many files — are one operation, and the operation is authored as
+   * one edit once the folder was quiet this long. While an operation is open
+   * the agent applies no head; it keeps the newest one it heard and receives
+   * it right after, so the work is authored first and never overwritten. A
+   * file still being written keeps the operation open.
+   */
+  operationQuietMs?: number;
+
+  /**
+   * The longest an operation stays open, in milliseconds. Default
+   * {@link OPERATION_MAX_MS}. A folder that never stops changing is sent at
+   * this point all the same, with an `operation/cut` signal; what follows is
+   * the next operation.
+   */
+  operationMaxMs?: number;
+
+  /**
+   * The most new content one edit may add, in bytes. Default: no limit.
+   *
+   * New content is what the own head holds nowhere — what every peer would
+   * have to fetch. An edit above the limit is not authored: nothing is
+   * stored, appended or announced, a `growth/refused` signal says so, and
+   * {@link FsAgent.growthRefusal} names it until the folder adds no more
+   * than the limit — rolled back ({@link FsAgent.rollBackToHead}), left out
+   * by the ignore list, or under a raised limit after a restart. Heads from
+   * other nodes are received meanwhile. With {@link operationQuietMs} the
+   * limit judges the whole operation, already while it grows.
+   */
+  growthLimit?: number;
+
+  /**
    * A short name for this agent, shown in every line it logs.
    *
    * **Because a log without it cannot be read when more than one agent runs.**
@@ -233,6 +271,14 @@ const DEFAULT_TIMEOUTS: Required<TimeoutConfig> = {
  * every write from then on.
  */
 export const DISCONNECT_PAUSE_MAX_MS = 30_000;
+
+/**
+ * The longest an operation stays open by default — see
+ * {@link FsAgentOptions.operationMaxMs}. Long enough for a large folder
+ * copied in, short enough that a file written to without end does not keep
+ * a node from sending and receiving for longer.
+ */
+export const OPERATION_MAX_MS = 30 * 60_000;
 
 /** Filename for sync error log written to the sync folder */
 export const SYNC_ERROR_FILE = '.sync-errors.log';
@@ -514,6 +560,119 @@ export class MassDeleteRefusedError extends RestoreIncompleteError {
   }
 }
 
+/**
+ * Thrown by {@link FsAgent.restoreRevision} while local work is refused for
+ * its size.
+ *
+ * A restore first authors what the folder holds and then prunes; with that
+ * work refused, the prune would delete files no other node has. Roll the
+ * work back first, take it out of the sync, or raise the limit.
+ */
+export class GrowthRefusedError extends Error {
+  constructor(
+    public readonly bytes: number,
+    public readonly limit: number,
+  ) {
+    super(
+      `refusing to restore: local work adds ${bytes} bytes of new content, ` +
+        `more than the limit of ${limit}, and was never sent. Nothing was ` +
+        `changed.`,
+    );
+    this.name = 'GrowthRefusedError';
+  }
+}
+
+/** A refusal of local work for its size — see {@link FsAgent.growthRefusal}. */
+export interface FsGrowthRefusal {
+  /** The new content the work adds, in bytes. */
+  bytes: number;
+  /** The limit it passed, in bytes. */
+  limit: number;
+  /** The paths that hold the new content, largest first. */
+  paths: readonly string[];
+  /** Since when, epoch ms. */
+  since: number;
+}
+
+/** What {@link FsAgent.rollBackToHead} did. */
+export interface FsRollBack {
+  /**
+   * `rolledBack`; `unknown` when the head's tree cannot be read; `busy`
+   * while a file in the folder is still being written. Nothing was changed
+   * unless it is `rolledBack`.
+   */
+  outcome: 'rolledBack' | 'unknown' | 'busy';
+  /** Where each new or changed path was kept: path → its place. */
+  kept: Readonly<Record<string, string>>;
+  /** Paths that could not be moved and are still in the folder. */
+  left: readonly string[];
+}
+
+/** Who asks for an edit — see `FsAgent._author`. */
+type AuthorMode = 'now' | 'pass' | 'close';
+
+/** An open operation: since when, and the timer that may end it. */
+interface Operation {
+  since: number;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
+/** What a folder without a head is compared with: nothing. */
+const NO_CONTENT: ReadonlyMap<string, string> = new Map();
+
+/**
+ * Bytes as a person reads them.
+ * @param bytes - The bytes.
+ * @returns E.g. `512.0 MB`.
+ */
+const megabytes = (bytes: number): string =>
+  `${(bytes / 1_048_576).toFixed(1)} MB`;
+
+/**
+ * The changed paths a rollback moves: a new directory goes whole, so nothing
+ * below it moves on its own.
+ * @param changed - The paths the folder holds unlike the head.
+ * @param folder - The folder, `path → blob`.
+ * @param head - The head, `path → blob`.
+ * @returns The paths to move.
+ */
+const outermost = (
+  changed: readonly string[],
+  folder: ReadonlyMap<string, string>,
+  head: ReadonlyMap<string, string>,
+): string[] => {
+  const newDirs = new Set(
+    changed.filter(
+      (p) => folder.get(p) === DIR_MARKER && head.get(p) !== DIR_MARKER,
+    ),
+  );
+  const inNewDir = (path: string): boolean => {
+    for (let at = path.lastIndexOf('/'); at > 0; at = path.lastIndexOf('/', at - 1)) {
+      if (newDirs.has(path.slice(0, at))) return true;
+    }
+    return false;
+  };
+  return changed.filter((path) => !inNewDir(path));
+};
+
+/**
+ * Where a rollback keeps what it moves: a folder of its own inside
+ * {@link RECOVERED_DIR}, named after the time, so a second rollback never
+ * lands on the first.
+ * @param root - The synced folder.
+ * @param now - The time.
+ * @returns The place, relative to the root.
+ */
+const rollBackPlace = (root: string, now: Date): string => {
+  const stamp = now.toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '-');
+  const base = `${RECOVERED_DIR}/rollback ${stamp}`;
+  let place = base;
+  for (let n = 2; existsSync(join(root, ...place.split('/'))); n++) {
+    place = `${base} (${n})`;
+  }
+  return place;
+};
+
 /** What one push changed, against the state announced before it. */
 export interface FsTreeDelta {
   /** Relative paths added or modified, `/`-separated. */
@@ -551,6 +710,15 @@ export class FsAgent {
 
   /** See {@link FsAgentOptions.joinWaitMs}. */
   private readonly _joinWaitMs: number;
+
+  /** See {@link FsAgentOptions.operationQuietMs}. */
+  private readonly _operationQuietMs: number;
+
+  /** See {@link FsAgentOptions.operationMaxMs}. */
+  private readonly _operationMaxMs: number;
+
+  /** See {@link FsAgentOptions.growthLimit}. */
+  private readonly _growthLimit?: number;
 
   /**
    * Files this restore DELETED.
@@ -660,6 +828,9 @@ export class FsAgent {
     this._timeouts = { ...DEFAULT_TIMEOUTS, ...options.timeouts };
     if (options.onSignal) this._signals.subscribe(options.onSignal);
     this._joinWaitMs = options.joinWaitMs ?? DEFAULT_JOIN_WAIT_MS;
+    this._operationQuietMs = options.operationQuietMs ?? 0;
+    this._operationMaxMs = options.operationMaxMs ?? OPERATION_MAX_MS;
+    this._growthLimit = options.growthLimit;
     this._tag =
       options.logName === undefined
         ? '[FsAgent]'
@@ -1052,6 +1223,7 @@ export class FsAgent {
    */
   dispose(): void {
     this._endJoinWait();
+    this._dropOperation();
   }
 
   /**
@@ -2351,11 +2523,13 @@ export class FsAgent {
    * @param copies - Where each file that WAS moved went, `path → name`: what
    * the join signal tells a host. A file that could not be moved is left out,
    * because its own version is gone once the restore overwrites it.
+   * @param why - What moves it, for the error log.
    */
   private async _setAside(
     path: string,
     name: string,
     copies: Record<string, string>,
+    why = 'join',
   ): Promise<void> {
     const from = join(this._rootPath, ...path.split('/'));
     const to = join(this._rootPath, ...name.split('/'));
@@ -2365,7 +2539,7 @@ export class FsAgent {
         copies[path] = name;
       },
       (err) => {
-        this._writeSyncError(`join/setAside/${path}`, err);
+        this._writeSyncError(`${why}/setAside/${path}`, err);
       },
     );
   }
@@ -2446,9 +2620,34 @@ export class FsAgent {
    */
   private _partiallyApplied = new Map<string, string>();
 
+  /** The open operation — see {@link FsAgentOptions.operationQuietMs}. */
+  private _operation?: Operation;
+  /** When the watcher last reported a change, epoch ms. */
+  private _lastEventAt = 0;
+  /** Whether a watcher pass is due that may open an operation. */
+  private _passDue = false;
+  /** The refusal of local work for its size, while it holds. */
+  private _growthRefusal?: FsGrowthRefusal;
+
   /** The chain entry this node stands on, if any. */
   get ownHead(): string | undefined {
     return this._ownHead;
+  }
+
+  /**
+   * The local work refused for its size, while it is — see
+   * {@link FsAgentOptions.growthLimit}. `undefined` while nothing is refused.
+   */
+  get growthRefusal(): FsGrowthRefusal | undefined {
+    return this._growthRefusal;
+  }
+
+  /**
+   * Whether an operation is open: local changes that wait for the folder to
+   * be quiet — see {@link FsAgentOptions.operationQuietMs}.
+   */
+  get operationOpen(): boolean {
+    return this._operation !== undefined;
   }
 
   // ...........................................................................
@@ -2526,7 +2725,9 @@ export class FsAgent {
    *
    * Rejects while no sync runs or the folder has no head; with a
    * `MassDeleteRefusedError`, changing nothing, when the revision would delete
-   * a large part of the folder — the guard every prune has; and with a
+   * a large part of the folder — the guard every prune has; with a
+   * {@link GrowthRefusedError}, changing nothing, while the folder's own work
+   * is refused for its size and so cannot be recorded first; and with a
    * `RestoreIncompleteError` when a file could not be written, the rest of the
    * revision in place.
    * @param head - The revision: a chain entry from {@link history}.
@@ -2546,6 +2747,8 @@ export class FsAgent {
     return this._exclusive(() =>
       this._writing(async () => {
         if (!(await this._recordFolder())) return 'busy';
+        const refused = this._growthRefusal;
+        if (refused) throw new GrowthRefusedError(refused.bytes, refused.limit);
         const target = await this._treeOf(head);
         if (!target) return 'unknown';
 
@@ -2582,14 +2785,116 @@ export class FsAgent {
    * being written after {@link RESTORE_SETTLE_PASSES} passes.
    */
   private async _recordFolder(): Promise<boolean> {
+    return (await this._settled((tree) => this._author(tree))) !== undefined;
+  }
+
+  /**
+   * Scans the folder until no file in it is still being written, handing
+   * every pass to `each`.
+   * @param each - What to do with each pass.
+   * @returns The last pass, or `undefined` while a file is still being
+   * written after {@link RESTORE_SETTLE_PASSES} passes.
+   */
+  private async _settled(
+    each: (tree: FsTree) => Promise<void>,
+  ): Promise<FsTree | undefined> {
     for (let pass = 0; pass < RESTORE_SETTLE_PASSES; pass++) {
-      await this._author(await this._scanner.scanFresh());
-      if (this._scanner.deferred.length === 0) return true;
+      const tree = await this._scanner.scanFresh();
+      await each(tree);
+      if (this._scanner.deferred.length === 0) return tree;
       await new Promise((resolve) =>
         setTimeout(resolve, this._scanner.settleMs + 50),
       );
     }
-    return false;
+    return undefined;
+  }
+
+  /**
+   * Puts the folder back to its own head and keeps every local change aside
+   * instead of deleting it.
+   *
+   * Every path the head does not hold as it is — a new or changed file, a new
+   * directory with everything in it — moves into a folder of its own inside
+   * {@link RECOVERED_DIR}, under its path. Then the head's version of every
+   * changed or deleted path is written. The folder holds the head again, so
+   * nothing is authored, and a `growth/rolledBack` signal names where each
+   * path went. Nothing leaves the machine and nothing is deleted: on the same
+   * drive a rollback renames.
+   *
+   * A path that cannot be moved stays where it is and is not overwritten;
+   * the signal then asks a person to look.
+   * @returns What was done, and where each path went.
+   */
+  async rollBackToHead(): Promise<FsRollBack> {
+    const own = this._ownHead;
+    if (own === undefined || !this._chain) {
+      throw new Error(
+        `${this._tag} rollBackToHead: no head to go back to — the folder is ` +
+          `not syncing yet`,
+      );
+    }
+    return this._exclusive(() =>
+      this._writing(async () => {
+        const scanned = await this._settled(async () => {});
+        if (!scanned) return { outcome: 'busy', kept: {}, left: [] };
+        const head = await this._treeOf(own);
+        if (!head) return { outcome: 'unknown', kept: {}, left: [] };
+        const result = await this._rollBack(scanned, head.tree);
+        await this._author(await this._scanner.scanFresh());
+        return result;
+      }),
+    );
+  }
+
+  /**
+   * Moves the local changes aside and writes the head's versions back — the
+   * body of {@link rollBackToHead}.
+   * @param scanned - The folder, settled.
+   * @param head - The own head's tree.
+   * @returns What was done.
+   */
+  private async _rollBack(scanned: FsTree, head: FsTree): Promise<FsRollBack> {
+    const { tree, carried } = graftTree(scanned, this._carried);
+    const seen = (content: ReadonlyMap<string, string>) =>
+      new Map([...content].filter(([path]) => !carried.has(path)));
+    const folder = seen(this._getFileContentMap(tree));
+    const own = seen(this._ownContent);
+    const changed = [...folder.keys()].filter((p) => folder.get(p) !== own.get(p));
+    const removed = [...own.keys()].filter((p) => !folder.has(p));
+
+    const place = rollBackPlace(this._rootPath, new Date());
+    const kept: Record<string, string> = {};
+    const moving = outermost(changed, folder, own);
+    for (const path of moving) {
+      await this._setAside(path, `${place}/${path}`, kept, 'rollBack');
+    }
+    const left = moving.filter((path) => kept[path] === undefined);
+    const stays = new Set(left);
+    const back = [
+      ...changed.filter((p) => own.has(p) && !stays.has(p)),
+      ...removed,
+    ];
+    if (back.length > 0) await this._restorePaths(head, back);
+
+    this._watched.clear();
+    this._growthRefusal = undefined;
+    if (moving.length > 0 || back.length > 0) {
+      this._signal({
+        kind: 'growth/rolledBack',
+        paths: Object.keys(kept),
+        copies: kept,
+        action: left.length === 0 ? 'review' : 'required',
+        detail:
+          `The folder was put back to its last recorded state; ` +
+          `${Object.keys(kept).length} new or changed path(s) were moved ` +
+          `into ${place}/ and ${back.length} written back from the head` +
+          (left.length === 0
+            ? '.'
+            : `; ${left.length} could not be moved and are still in the ` +
+              `folder: ${left.slice(0, SIGNAL_PATHS_MAX).join(', ')}.`),
+      });
+    }
+    return { outcome: 'rolledBack', kept, left };
   }
 
   /** When this agent last finished something that may write to the folder. */
@@ -2832,32 +3137,36 @@ export class FsAgent {
 
   /**
    * Authors an edit for the folder as `scanned` describes it, if it moved past
-   * the own head and the edit is honest — see `planAuthoring`. The paths this
-   * node does not see are carried as the own head holds them.
+   * the own head and the edit is honest and not too large — see
+   * `planAuthoring`. The paths this node does not see are carried as the own
+   * head holds them.
+   *
+   * With an operation window a watcher pass only opens or extends the
+   * operation, and the edit is authored when it ends — see
+   * {@link FsAgentOptions.operationQuietMs}.
    * @param scanned - The folder, as just scanned.
+   * @param mode - `now` authors at once; `pass` is a watcher pass; `close`
+   *   ends the operation.
    */
-  private async _author(scanned: FsTree): Promise<void> {
+  private async _author(
+    scanned: FsTree,
+    mode: AuthorMode = 'now',
+  ): Promise<void> {
     if (this._joinWait || !this._route || !this._chain) return;
     // What this node does not see, its edit holds as its head holds it.
     const { tree, carried } = graftTree(scanned, this._carried);
     const folder = this._getFileContentMap(tree);
 
-    if (this._ownHead === undefined) {
-      // No history anywhere: this folder is its origin. An empty one has
-      // nothing to be the origin of, and waits to be told.
-      if (folder.size === 0) return;
-      const treeRef = await this._storeTree(tree);
-      const root = await this._chain.append({ treeRef, previous: [] });
-      this._setOwn(root.head, folder, carried);
-      this._watched.clear();
-      this._announceOwn();
-      return;
-    }
+    // No history anywhere: this folder is its origin. An empty one has
+    // nothing to be the origin of, and waits to be told.
+    const origin = this._ownHead === undefined;
+    if (origin && folder.size === 0) return;
 
     // What a cut-short apply wrote counts as unchanged: it is not this
     // node's work, and claiming it would make it the author.
-    const head =
-      this._partiallyApplied.size === 0
+    const head = origin
+      ? NO_CONTENT
+      : this._partiallyApplied.size === 0
         ? this._ownContent
         : new Map([...this._ownContent, ...this._partiallyApplied]);
     // What it carries is unchanged by construction, and not in the folder:
@@ -2874,6 +3183,9 @@ export class FsAgent {
       maxRatio: MASS_DELETE_MAX_RATIO,
       allGoneMinFiles: ALL_GONE_MIN_FILES,
       heldBack: this._heldBack,
+      ...(this._growthLimit === undefined
+        ? {}
+        : { sizes: this._sizesOf(tree), growthLimit: this._growthLimit }),
     });
     if (plan.kind === 'refused') {
       this._heldBack = new Set(plan.disappeared);
@@ -2885,11 +3197,22 @@ export class FsAgent {
         'The watcher did not see them go, so the folder keeps its last ' +
           'recorded state until a person decides.',
       );
+      this._endOperation();
       return;
     }
-    // Nothing a refusal held back is still gone.
+    if (plan.kind === 'tooLarge') {
+      this._refuseGrowth(plan.growth, plan.limit);
+      this._endOperation();
+      return;
+    }
+    // Nothing a refusal held back is still gone, and nothing is too large.
     this._heldBack = new Set();
-    if (plan.kind === 'unchanged') return;
+    this._growthRefusal = undefined;
+    if (plan.kind === 'unchanged') {
+      this._endOperation();
+      return;
+    }
+    if (!this._operationDue(mode)) return;
 
     // A removal is honest only about a file that is really gone. A scan can
     // lag behind the disk — a file it has not read yet is skipped until it
@@ -2903,15 +3226,166 @@ export class FsAgent {
     }
 
     const treeRef = await this._storeTree(tree);
-    const entry = await this._chain.append({
-      treeRef,
-      changed: plan.changed,
-      removed: plan.removed,
-      previous: [this._ownHead],
-    });
+    // A root is the tree and nothing else, so two nodes that start from the
+    // same content write the same root.
+    const entry = await this._chain.append(
+      origin
+        ? { treeRef, previous: [] }
+        : {
+            treeRef,
+            changed: plan.changed,
+            removed: plan.removed,
+            previous: [this._ownHead as string],
+          },
+    );
     this._setOwn(entry.head, folder, carried);
     this._watched.clear();
     this._announceOwn();
+    this._endOperation();
+  }
+
+  // ...........................................................................
+  // Operations and the limit
+
+  /**
+   * Whether the edit of the folder is due now.
+   *
+   * With an operation window a watcher pass opens the operation, or keeps it
+   * open, and the edit waits for its end; the end waits while a file is still
+   * being written. Past the longest operation the edit is due all the same,
+   * and the cut is signalled.
+   * @param mode - Who asks.
+   * @returns Whether to author now.
+   */
+  private _operationDue(mode: AuthorMode): boolean {
+    if (mode === 'now' || this._operationQuietMs <= 0) return true;
+    const now = Date.now();
+    const op = (this._operation ??= { since: now });
+    const writing = this._scanner.deferred.length > 0;
+    if (mode === 'close' && !writing) return true;
+    if (now - op.since < this._operationMaxMs) {
+      // A file still being written counts as a change: the folder is not
+      // quiet yet.
+      if (writing) this._lastEventAt = now;
+      this._armOperationEnd();
+      return false;
+    }
+    this._signal({
+      kind: 'operation/cut',
+      paths: [],
+      action: 'review',
+      detail:
+        `The folder was still changing after ` +
+        `${Math.round(this._operationMaxMs / 1000)} s, so what it held was ` +
+        `sent; the rest follows as another edit.`,
+    });
+    return true;
+  }
+
+  /**
+   * Ends the open operation when the folder was quiet for the window, or
+   * when its longest time is up, whichever comes first.
+   */
+  private _armOperationEnd(): void {
+    const op = this._operation as Operation;
+    if (op.timer) clearTimeout(op.timer);
+    const quietAt = this._lastEventAt + this._operationQuietMs;
+    const lastAt = op.since + this._operationMaxMs;
+    op.timer = setTimeout(
+      () => this._operationTick(op),
+      Math.max(0, Math.min(quietAt, lastAt) - Date.now()),
+    );
+  }
+
+  /**
+   * Ends an operation whose window is up, or waits on when the folder
+   * changed since the timer was set.
+   * @param op - The operation the timer belongs to.
+   */
+  private _operationTick(op: Operation): void {
+    op.timer = undefined;
+    const now = Date.now();
+    const quiet = now - this._lastEventAt >= this._operationQuietMs;
+    if (!quiet && now - op.since < this._operationMaxMs) {
+      this._armOperationEnd();
+      return;
+    }
+    // Afresh, not the watcher's last pass: an event can reach the watcher
+    // later than the window ends — on Windows a deletion only after its
+    // retries — and the operation is authored from what the disk holds.
+    void this._exclusive(async () =>
+      this._author(await this._scanner.scanFresh(), 'close'),
+    ).catch((err) => this._writeSyncError('operation', err));
+  }
+
+  /** Ends the open operation, if any, and receives what waited for it. */
+  private _endOperation(): void {
+    const op = this._operation;
+    if (op === undefined) return;
+    if (op.timer) clearTimeout(op.timer);
+    this._operation = undefined;
+    if (this._heard !== undefined) this._drain();
+  }
+
+  /** Drops the open operation without ending it: the sync stopped. */
+  private _dropOperation(): void {
+    if (this._operation?.timer) clearTimeout(this._operation.timer);
+    this._operation = undefined;
+  }
+
+  /**
+   * Whether heads wait: an operation is open, or a watcher pass that may
+   * open one is due.
+   * @returns Whether to receive nothing now.
+   */
+  private _holdsHeads(): boolean {
+    return this._operation !== undefined || this._passDue;
+  }
+
+  /**
+   * Refuses local work for its size: says so once, and keeps the refusal
+   * where a host reads it until the work goes out or is rolled back.
+   * @param growth - The new content the work adds.
+   * @param limit - The limit it passed.
+   */
+  private _refuseGrowth(growth: Growth, limit: number): void {
+    const was = this._growthRefusal;
+    this._growthRefusal = {
+      bytes: growth.bytes,
+      limit,
+      paths: growth.paths.slice(0, SIGNAL_PATHS_MAX),
+      since: was?.since ?? Date.now(),
+    };
+    if (was) return;
+    const said =
+      `Local work adds ${megabytes(growth.bytes)} of new content in ` +
+      `${growth.paths.length} file(s), more than the limit of ` +
+      `${megabytes(limit)}, so none of it was sent. Roll it back, take it ` +
+      `out of the sync or raise the limit.`;
+    console.error(`${this._tag} GROWTH REFUSED on ${this._rootPath}: ${said}`);
+    this._signal({
+      kind: 'growth/refused',
+      paths: growth.paths.slice(0, SIGNAL_PATHS_MAX),
+      action: 'required',
+      decidedBy: 'guard',
+      detail: said,
+    });
+  }
+
+  /**
+   * The size of every file of a tree, by path.
+   * @param tree - The tree.
+   * @returns `path → bytes`.
+   */
+  private _sizesOf(tree: FsTree): Map<string, number> {
+    const sizes = new Map<string, number>();
+    for (const [, node] of tree.trees) {
+      const meta = node?.meta;
+      if (meta?.type === 'file' && typeof meta.size === 'number') {
+        sizes.set(meta.relativePath as string, meta.size);
+      }
+    }
+    return sizes;
   }
 
   /**
@@ -2982,20 +3456,42 @@ export class FsAgent {
     }
 
     let debounce: ReturnType<typeof setTimeout> | null = null;
+    let pendingSince: number | undefined;
+    const windowed = this._operationQuietMs > 0;
     const onChange = (change?: FsChange) => {
       if (change?.type === 'deleted' && change.path !== '.') {
         this._watched.add(change.path);
       }
+      const now = Date.now();
+      this._lastEventAt = now;
+      pendingSince ??= now;
+      // With an operation window, heads wait for the pass: it may find work
+      // that has to be authored before any head is judged.
+      this._passDue = windowed;
       if (debounce) clearTimeout(debounce);
-      debounce = setTimeout(() => {
-        debounce = null;
-        // A scan started now, under the lock — never the watcher's last pass,
-        // which can have run while an apply was still writing and would read
-        // as a local edit reverting it.
-        void this._exclusive(async () =>
-          this._author(await this._passAfterOwnWrites()),
-        ).catch((err) => this._writeSyncError('syncToDb', err));
-      }, this._timeouts.debounceMs);
+      // While changes keep coming the debounce never ends; a window still
+      // gets a pass every `operationQuietMs`, so its operation opens and its
+      // longest time counts.
+      const overdue =
+        windowed && now - pendingSince >= this._operationQuietMs;
+      debounce = setTimeout(
+        () => {
+          debounce = null;
+          pendingSince = undefined;
+          this._passDue = false;
+          // A scan started now, under the lock — never the watcher's last
+          // pass, which can have run while an apply was still writing and
+          // would read as a local edit reverting it.
+          void this._exclusive(async () =>
+            this._author(await this._passAfterOwnWrites(), 'pass'),
+          )
+            .catch((err) => this._writeSyncError('syncToDb', err))
+            .finally(() => {
+              if (this._heard !== undefined) this._drain();
+            });
+        },
+        overdue ? 0 : this._timeouts.debounceMs,
+      );
     };
     this._scanner.onChange(onChange);
     this._authorSoon = () => onChange();
@@ -3003,6 +3499,8 @@ export class FsAgent {
 
     return () => {
       this._authorSoon = undefined;
+      this._passDue = false;
+      this._dropOperation();
       if (debounce) clearTimeout(debounce);
       this._scanner.offChange(onChange);
       this._scanner.stopWatch();
@@ -3257,21 +3755,30 @@ export class FsAgent {
       .catch((err) => this._writeSyncError('stamps/heard', err));
   }
 
-  /** Receives the newest head heard, one at a time, until none is left. */
+  /**
+   * Receives the newest head heard, one at a time, until none is left — or
+   * until an operation holds them; its end receives the rest.
+   */
   private _drain(): void {
-    if (this._receiving) return;
+    if (this._receiving || this._holdsHeads()) return;
     this._receiving = (async () => {
-      while (this._heard !== undefined) {
+      while (this._heard !== undefined && !this._holdsHeads()) {
         const head = this._heard;
         this._heard = undefined;
         await this._stamping;
         const own = this._ownHead;
-        const outcome = await this._exclusive(() =>
-          this._writing(() => receive(head, this._receiveDeps())),
-        ).catch((err): ReceiveOutcome => {
+        const outcome = await this._exclusive(async () => {
+          // A pass queued before this receive may have opened an operation.
+          if (this._holdsHeads()) {
+            this._heard ??= head;
+            return undefined;
+          }
+          return this._writing(() => receive(head, this._receiveDeps()));
+        }).catch((err): ReceiveOutcome => {
           this._writeSyncError('receive', err);
           return 'blocked';
         });
+        if (outcome === undefined) break;
         if (outcome !== 'in-sync') {
           console.log(
             `${this._tag} received ${head.slice(0, 8)}… on ` +

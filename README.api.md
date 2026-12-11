@@ -50,7 +50,10 @@ pass `client.bs`, or use `FsAgent.fromClient`, which wires this correctly.
 | `headInfo()` | `Promise<FsHistoryEntry \| undefined>` | that entry as the history lists it — what it changed, when, and its stamp. See [The history](#the-history) |
 | `history(options?)` | `Promise<FsHistoryPage>` | one page of the folder's history, newest first |
 | `relationTo(head)` | `Promise<Relation \| undefined>` | how this folder's head stands to another: `same`, `behind`, `ahead`, `fork` or `incomplete` |
-| `restoreRevision(head)` | `Promise<'restored' \| 'unknown' \| 'busy'>` | makes the folder exactly that revision, as a new edit every node follows |
+| `restoreRevision(head)` | `Promise<'restored' \| 'unknown' \| 'busy'>` | makes the folder exactly that revision, as a new edit every node follows. Rejects with `GrowthRefusedError` while local work is refused for its size |
+| `rollBackToHead()` | `Promise<FsRollBack>` | puts the folder back to its own head: every new or changed path moves into `.fsagent-recovered/rollback <time>/` under its path, the head's versions are written back, nothing is deleted and nothing authored. `kept` says where each path went, `left` what could not be moved |
+| `growthRefusal` | `FsGrowthRefusal \| undefined` | the local work refused for its size — `bytes`, `limit`, the largest `paths`, `since` — while it is. See `growthLimit` |
+| `operationOpen` | `boolean` | whether local changes wait for the folder to be quiet. See `operationQuietMs` |
 | `dispose()` | `void` | releases the watcher and abandons a pending join |
 | `extract()` | `Promise<FsTree>` | scans the folder into a tree, without storing or announcing it |
 | `restore(tree, targetPath?, options?)` | `Promise<void>` | writes a tree to disk. See [`RestoreOptions`](#interface-restoreoptions) and [the restore errors](#restore-errors) |
@@ -71,6 +74,9 @@ what each one costs; this is the shape.
 | field | type | |
 | --- | --- | --- |
 | `joinWaitMs` | `number` | how long a folder with files and no history waits for the network's head before it becomes the origin of its own. `0` means at once |
+| `operationQuietMs` | `number` | how long the folder has to be quiet before its local changes go out as one edit. Default `0`: an edit after every debounce. While an operation is open no head is applied; the newest is received after it |
+| `operationMaxMs` | `number` | the longest an operation stays open; default `OPERATION_MAX_MS` (30 min). Then it is sent all the same, with `operation/cut` |
+| `growthLimit` | `number` | the most new content — what the own head holds nowhere — one edit may add, in bytes. Default: no limit. Above it nothing is sent, `growth/refused` says so, and heads from others are still received |
 | `syncConfig` | `SyncConfig` | forwarded to the `Connector` `fromClient` builds. `includeClientIdentity` lets the hub tell a re-announcement from an echo |
 | `clientIdentity` | `ClientId` | who this machine is on the wire |
 | `onSignal` | `(signal: FsSignal) => void` | the [signal](#signals) channel, from the constructor |
@@ -153,6 +159,9 @@ a host aggregating several agents can own one and feed it from each `onSignal`.
 | `join/conflicted` | `review` | a joining machine kept its own version of a path beside the network's |
 | `repair/blocked` | `review` | nothing could be decided — a history that cannot be read, or a stamp the hub never sent. Retried |
 | `path/unwritable` | **`required`** | a path this filesystem rejects. It will not arrive until renamed |
+| `growth/refused` | **`required`** | local work adds more new content than `growthLimit`, so none of it was sent (`decidedBy: 'guard'`). Its largest paths; the size and the limit in `detail`. Said once per refusal; `growthRefusal` holds it while it lasts |
+| `growth/rolledBack` | `review` | `rollBackToHead()` moved the local changes aside (`copies`) and wrote the head back. **`required`** when a path could not be moved |
+| `operation/cut` | `review` | an operation was still changing after `operationMaxMs`; what it held was sent, the rest follows as another edit |
 
 ### `type FsSignalAction`
 
@@ -298,6 +307,11 @@ A restore that could not finish rejects with a `RestoreIncompleteError`:
 | `BlobUnavailableError` | content no reachable store serves yet |
 | `UnwritablePathError` | a path this filesystem rejects |
 | `DiskFullError` | no space left |
+
+`restoreRevision` also rejects with a `GrowthRefusedError` (`bytes`, `limit`),
+changing nothing, while local work is refused for its size: a restore records
+the folder first, which the limit refuses, and its prune would then delete
+files no other node has.
 
 ---
 

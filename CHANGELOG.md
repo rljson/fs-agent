@@ -1,6 +1,35 @@
 # Changelog
 
-## [Unreleased] — the all-gone floor judges a folder emptied, not one that shrinks
+## [Unreleased] — one operation, one edit; a limit on what an edit adds; back to the head
+
+- **`operationQuietMs`** (off by default): local changes that follow each
+  other closer than the window are one operation and go out as one edit,
+  once the folder was quiet that long. While an operation is open no head is
+  applied; the newest one heard is received right after, so the work is
+  still authored first. A file still being written keeps it open;
+  `operationMaxMs` (default `OPERATION_MAX_MS`, 30 minutes) ends it all the
+  same, with an `operation/cut` signal. `operationOpen` says whether one is
+  open.
+- **`growthLimit`** (off by default): an edit that adds more new content —
+  what the own head holds nowhere — than the limit is not authored. Nothing
+  is stored, appended or announced; `growth/refused` (required) says so once
+  and `growthRefusal` names it until the folder adds no more than the limit.
+  A move, a rename or a copy inside the folder adds nothing; the first state
+  of a folder counts like any edit. Heads from others are still received.
+  `growthOf` and `planAuthoring` decide it without a filesystem.
+- **`rollBackToHead()`** puts the folder back to the own head and authors
+  nothing: every new or changed path moves into
+  `.fsagent-recovered/rollback <time>/` under its path, the head's versions
+  are written back. A path that cannot be moved stays and is not
+  overwritten. `growth/rolledBack` says where each path went.
+- **`restoreRevision` rejects with `GrowthRefusedError`** while local work is
+  refused for its size: it could not record that work first, and its prune
+  would delete files no other node has.
+- `conflict-sync.spec.ts` waits for B's head as well as its file: B writes
+  the file before it records the head, and under load the test read the
+  head in between.
+
+## [0.2.13] — the all-gone floor judges a folder emptied, not one that shrinks
 
 - **More than `ALL_GONE_MIN_FILES` (10) files must disappear at once, and that
   many or fewer remain.** Before, one file of a folder of eleven deleted was

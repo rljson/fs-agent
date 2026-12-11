@@ -101,6 +101,7 @@ import {
   FsAgent,
   RECOVERED_DIR,
   SYNC_ERROR_FILE,
+  type FsAgentOptions,
 } from '../../src/fs-agent.ts';
 import { renameOver } from '../../src/fs-atomic-write.ts';
 import { SIGNAL_LOG_FILE, type FsSignal } from '../../src/fs-signals.ts';
@@ -459,6 +460,11 @@ export const buildFsMesh = async (opts: {
    * beyond the agent's own bookkeeping.
    */
   ignore?: Record<string, string[]>;
+  /**
+   * Further `FsAgentOptions` per node, by name — an operation window, a
+   * limit. They are kept across a restart.
+   */
+  agent?: Record<string, Partial<FsAgentOptions>>;
 }): Promise<FsMesh> => {
   const treeKey = opts.treeKey ?? 'sharedTree';
   const names = opts.names ?? ['A', 'B'];
@@ -595,6 +601,7 @@ export const buildFsMesh = async (opts: {
       // wait could only expire. The scenario that needs it is a node arriving
       // at a network that already HAS a history, which is `mesh.join`.
       joinWaitMs: opts.joinWaitMs ?? 0,
+      ...opts.agent?.[name],
     };
     // Per node, and per run of it: a restart can come back with another one.
     let ignore = opts.ignore?.[name];
