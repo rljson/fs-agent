@@ -43,8 +43,8 @@ importers:
         specifier: 0.9.0
         version: 0.9.0
       '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
+        specifier: ^26.6.12
+        version: 26.6.12
       '@typescript-eslint/eslint-plugin':
         specifier: ^8.75.0
         version: 8.75.0(@typescript-eslint/parser@8.75.0(eslint@10.16.0)(typescript@6.0.3))(eslint@10.16.0)(typescript@6.0.3)
@@ -83,19 +83,19 @@ importers:
         version: 8.75.0(eslint@10.16.0)(typescript@6.0.3)
       vite:
         specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.11)(esbuild@0.27.3)
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.27.3)
       vite-node:
         specifier: ^6.0.0
-        version: 6.0.0(@types/node@26.6.11)(esbuild@0.27.3)
+        version: 6.0.0(@types/node@26.6.12)(esbuild@0.27.3)
       vite-plugin-dts:
         specifier: ^5.1.2
-        version: 5.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.4.0)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3))
+        version: 5.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.12))(esbuild@0.27.3)(rolldown@1.4.0)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3))
       vite-tsconfig-paths:
         specifier: ^6.1.1
-        version: 6.1.1(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3))
+        version: 6.1.1(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3))
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3))
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3))
 
 packages:
 
@@ -340,41 +340,41 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@ggdna/dna-blog@0.6.0':
-    resolution: {integrity: sha512-75ZOkOt1A2uxuj6m75sL6wfL7oAERf/TomyJeIlMNtLoWJUeRthOPIHN70I5b/rMlIGDxxtspTo3je2UARevxA==}
-    engines: {node: '>=22'}
-
-  '@ggdna/dna-clean-code@0.6.2':
-    resolution: {integrity: sha512-+ZgJrhhEKhlOZ9zVumkdUwDRtC4CEG5JqrlmEqI8sTKKVzvvE14uNAiuMykBR3Rv03CA5iiJYAtiDjzA+L1OYQ==}
+  '@ggdna/dna-blog@0.6.1':
+    resolution: {integrity: sha512-FW9NhoO/EzHT2l7HEWjCaFO22Pu3QSmUe+5RuCxAEULFV6wjhyN+Az0ur0AC85UFRQDfEgYjr14gggmRAiaeGQ==}
     engines: {node: '>=24'}
 
-  '@ggdna/dna-gg@2.2.0':
-    resolution: {integrity: sha512-E5vSOn4cDqrfjWu/bSPLdqpFiaEVt594To1H+l9rVbOHjBKMNEL6raVaF7qDHgWMvkV6uC6LD/y2K6LxDM36UQ==}
+  '@ggdna/dna-clean-code@0.6.3':
+    resolution: {integrity: sha512-QRGMh5llq2zBOG7pcdsaNV+FF8yIq0uf2e3TCrfK99+VaGPNwAWF2zZOQHQSLamwqpEQm/hFPoSsViAd2s/aaw==}
+    engines: {node: '>=24'}
+
+  '@ggdna/dna-gg@2.4.0':
+    resolution: {integrity: sha512-UyW6kgDzRZi9HxKWdYxIT0s+5zvNU6Z1GHZpJ/t3ySMlYo215UKJGaFV91Tl7pw9TxIYHitEEEFEV/TnVNOJpA==}
     engines: {node: '>=26'}
 
-  '@ggdna/dna-github@0.3.0':
-    resolution: {integrity: sha512-QzNw45UnVHOeldmRn6X7GwvQhUlbTTO6ABOwGa2uYtwkiJGWhYmL1c+xufCu6Ie8Sdz/Me3ZiZYEN+a3wFD4nA==}
-    engines: {node: '>=22'}
+  '@ggdna/dna-github@0.3.1':
+    resolution: {integrity: sha512-uaAHhwgOQ7YI1kJYKQKNXsl7mcTTvAbx69RDm7vxkg9y1dLGBvKbZ6Ly92w73ltrqhZ1FOuqu3zTHcPdXUqNvw==}
+    engines: {node: '>=24'}
 
-  '@ggdna/dna-guides@0.4.0':
-    resolution: {integrity: sha512-2JrZJ7eP5VJIVz4Zl22ZLNeOvvPqlHPkTXTuyAgjNRu2m8yglQwecO5doKbyDAfxWI9CxYvndk+Rs45NAFlgcA==}
-    engines: {node: '>=22'}
+  '@ggdna/dna-guides@0.4.1':
+    resolution: {integrity: sha512-pUJt/SsJ7U3Do9Yr3jjOCn5ut2GiqcAZl4X9++8VbmL+4EmyWadTpU1HaPsEJTS28SbQshO8VS4OPD10EXtCrQ==}
+    engines: {node: '>=24'}
 
-  '@ggdna/dna-index@0.4.0':
-    resolution: {integrity: sha512-uMqVsYBfyepPzb/MmX46+f2G3gGNGDUCy3HOKfSzw6n+JrWsQZ3gO3X1YDb3p6n2GqubedUjs0CHRN+OxnLq1w==}
-    engines: {node: '>=22'}
+  '@ggdna/dna-index@0.4.1':
+    resolution: {integrity: sha512-odfphE+0SOlvFi+rwzaxN16zd0rytblChufUj0LI4dnCivyAtstIDShvzpfrwxr4l3PXGMEOEcwBGFbTSEzkzA==}
+    engines: {node: '>=24'}
 
-  '@ggdna/dna-install@0.5.0':
-    resolution: {integrity: sha512-/lRM1QkjS8e6CKdWEoIiVzRTNq+LrsZBqqpU2j5vf/bKI2f5abQNIqFh27w5/LCPJCKvEPe1T6j+A0JIFmMgVQ==}
-    engines: {node: '>=22'}
+  '@ggdna/dna-install@0.5.1':
+    resolution: {integrity: sha512-WfhKk+pnWHBvYh6Ewsn/dZmQs8sUpaCqJI4dx6qvzkqTDvQA/NArynkyTVi9Po08Cjef3oCnH1P219VlM+gOAg==}
+    engines: {node: '>=24'}
 
-  '@ggdna/dna-readme@0.5.0':
-    resolution: {integrity: sha512-JTIIV3R17vrVLrhOCzZa0X+qWl7eFK28puD0y/r4EJplLgDaOAGBsVgezV/DtjYB+AwVCUdvdPpyh4Zyn/sxww==}
-    engines: {node: '>=22'}
+  '@ggdna/dna-readme@0.5.1':
+    resolution: {integrity: sha512-3ydjpGMxVeUS2lCKAN8mCJ9o/ooYkFaWsktt7Cmm8Y6fRNAY5Swn/Nhd70CQ9X+wHErCAbQGLGv2WbnrEDaZ+g==}
+    engines: {node: '>=24'}
 
-  '@ggdna/dna-translate@0.6.0':
-    resolution: {integrity: sha512-T97boeOVdeI3c/DuqxQhAFRFKVkXaf6uw/zqWdWppfwXaMhIrNY046+y2EjLC5p4dSMruGX1uyioPmRPPX+OOg==}
-    engines: {node: '>=22'}
+  '@ggdna/dna-translate@0.6.1':
+    resolution: {integrity: sha512-mCzMy/VjvsYcRBJx/6u0PPr8lTgBiBQmDb6xl0RY0sjIbLRUE+gtUPeHF9609Lakxal7+W4vLWze7yIOMS2EuQ==}
+    engines: {node: '>=24'}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -586,11 +586,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@rolldown/pluginutils@1.1.1':
-    resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
+  '@rolldown/pluginutils@1.1.2':
+    resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@rollup/pluginutils@5.6.0':
-    resolution: {integrity: sha512-sHGIxCuydUbd2Rr3eg5TQqXSIA5Gi7esaC0T+v1Wr4n2jbJMXb9r133pRajV+5HM3dgr0bJIQQPO6ZxXabFTYQ==}
+  '@rollup/pluginutils@5.6.1':
+    resolution: {integrity: sha512-UlITTvTz384lAedpWucinI8jncqZ8tTf4CqupMVwu5NAoLYkugx4qQuw6WhST2gYKjg5UKiklmg32imWF2bX8Q==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
       rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0
@@ -797,8 +797,8 @@ packages:
   '@types/mdurl@2.0.0':
     resolution: {integrity: sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==}
 
-  '@types/node@26.6.11':
-    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/normalize-package-data@2.4.4':
     resolution: {integrity: sha512-37i+OaWTh9qeK4LSHPsyRC7NahnGotNuZvjLSgcPzblpHB3rrCJxAOgI5gCdKm7coonsaX1Of0ILiTcnZjbfxA==}
@@ -1464,8 +1464,8 @@ packages:
   lodash@4.18.1:
     resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
 
-  lru-cache@11.5.4:
-    resolution: {integrity: sha512-B8nJCTi8JuSaDBg0tBdnImV6j5O2CXaqKfdj24ZTCFbyivN8KZ2Z+RL3aHjwJAfLutD9cNnObG4SIgW4gMufiw==}
+  lru-cache@11.6.0:
+    resolution: {integrity: sha512-YkzBl7mf6lJnQyG73hQg/cP4ScPVne3glI5MWlBRdHawpugolNHSQE6hQQ98JhSLldiMpC0JC38DUgZsKqXrDQ==}
     engines: {node: 20 || >=22}
 
   lru-cache@6.0.0:
@@ -2050,8 +2050,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -2248,28 +2248,28 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@ggdna/dna-blog@0.6.0': {}
+  '@ggdna/dna-blog@0.6.1': {}
 
-  '@ggdna/dna-clean-code@0.6.2': {}
+  '@ggdna/dna-clean-code@0.6.3': {}
 
-  '@ggdna/dna-gg@2.2.0':
+  '@ggdna/dna-gg@2.4.0':
     dependencies:
-      '@ggdna/dna-clean-code': 0.6.2
-      '@ggdna/dna-github': 0.3.0
-      '@ggdna/dna-index': 0.4.0
-      '@ggdna/dna-install': 0.5.0
+      '@ggdna/dna-clean-code': 0.6.3
+      '@ggdna/dna-github': 0.3.1
+      '@ggdna/dna-index': 0.4.1
+      '@ggdna/dna-install': 0.5.1
 
-  '@ggdna/dna-github@0.3.0': {}
+  '@ggdna/dna-github@0.3.1': {}
 
-  '@ggdna/dna-guides@0.4.0': {}
+  '@ggdna/dna-guides@0.4.1': {}
 
-  '@ggdna/dna-index@0.4.0': {}
+  '@ggdna/dna-index@0.4.1': {}
 
-  '@ggdna/dna-install@0.5.0': {}
+  '@ggdna/dna-install@0.5.1': {}
 
-  '@ggdna/dna-readme@0.5.0': {}
+  '@ggdna/dna-readme@0.5.1': {}
 
-  '@ggdna/dna-translate@0.6.0': {}
+  '@ggdna/dna-translate@0.6.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -2320,24 +2320,24 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@microsoft/api-extractor-model@7.33.4(@types/node@26.6.11)':
+  '@microsoft/api-extractor-model@7.33.4(@types/node@26.6.12)':
     dependencies:
       '@microsoft/tsdoc': 0.16.0
       '@microsoft/tsdoc-config': 0.18.3
-      '@rushstack/node-core-library': 5.20.3(@types/node@26.6.11)
+      '@rushstack/node-core-library': 5.20.3(@types/node@26.6.12)
     transitivePeerDependencies:
       - '@types/node'
     optional: true
 
-  '@microsoft/api-extractor@7.57.6(@types/node@26.6.11)':
+  '@microsoft/api-extractor@7.57.6(@types/node@26.6.12)':
     dependencies:
-      '@microsoft/api-extractor-model': 7.33.4(@types/node@26.6.11)
+      '@microsoft/api-extractor-model': 7.33.4(@types/node@26.6.12)
       '@microsoft/tsdoc': 0.16.0
       '@microsoft/tsdoc-config': 0.18.3
-      '@rushstack/node-core-library': 5.20.3(@types/node@26.6.11)
+      '@rushstack/node-core-library': 5.20.3(@types/node@26.6.12)
       '@rushstack/rig-package': 0.7.2
-      '@rushstack/terminal': 0.22.3(@types/node@26.6.11)
-      '@rushstack/ts-command-line': 5.3.3(@types/node@26.6.11)
+      '@rushstack/terminal': 0.22.3(@types/node@26.6.12)
+      '@rushstack/ts-command-line': 5.3.3(@types/node@26.6.12)
       diff: 8.0.4
       lodash: 4.17.23
       minimatch: 10.2.1
@@ -2381,14 +2381,14 @@ snapshots:
 
   '@rljson/dna-rljson@0.4.0':
     dependencies:
-      '@ggdna/dna-blog': 0.6.0
-      '@ggdna/dna-clean-code': 0.6.2
-      '@ggdna/dna-gg': 2.2.0
-      '@ggdna/dna-guides': 0.4.0
-      '@ggdna/dna-index': 0.4.0
-      '@ggdna/dna-install': 0.5.0
-      '@ggdna/dna-readme': 0.5.0
-      '@ggdna/dna-translate': 0.6.0
+      '@ggdna/dna-blog': 0.6.1
+      '@ggdna/dna-clean-code': 0.6.3
+      '@ggdna/dna-gg': 2.4.0
+      '@ggdna/dna-guides': 0.4.1
+      '@ggdna/dna-index': 0.4.1
+      '@ggdna/dna-install': 0.5.1
+      '@ggdna/dna-readme': 0.5.1
+      '@ggdna/dna-translate': 0.6.1
 
   '@rljson/hash@0.0.22':
     dependencies:
@@ -2480,9 +2480,9 @@ snapshots:
   '@rolldown/binding-win32-x64-msvc@1.4.0':
     optional: true
 
-  '@rolldown/pluginutils@1.1.1': {}
+  '@rolldown/pluginutils@1.1.2': {}
 
-  '@rollup/pluginutils@5.6.0(rollup@4.59.0)':
+  '@rollup/pluginutils@5.6.1(rollup@4.59.0)':
     dependencies:
       '@types/estree': 1.0.11
       estree-walker: 2.0.2
@@ -2565,7 +2565,7 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.59.0':
     optional: true
 
-  '@rushstack/node-core-library@5.20.3(@types/node@26.6.11)':
+  '@rushstack/node-core-library@5.20.3(@types/node@26.6.12)':
     dependencies:
       ajv: 8.18.0
       ajv-draft-04: 1.0.0(ajv@8.18.0)
@@ -2576,12 +2576,12 @@ snapshots:
       resolve: 1.22.14
       semver: 7.5.4
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
     optional: true
 
-  '@rushstack/problem-matcher@0.2.1(@types/node@26.6.11)':
+  '@rushstack/problem-matcher@0.2.1(@types/node@26.6.12)':
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
     optional: true
 
   '@rushstack/rig-package@0.7.2':
@@ -2590,18 +2590,18 @@ snapshots:
       strip-json-comments: 3.1.1
     optional: true
 
-  '@rushstack/terminal@0.22.3(@types/node@26.6.11)':
+  '@rushstack/terminal@0.22.3(@types/node@26.6.12)':
     dependencies:
-      '@rushstack/node-core-library': 5.20.3(@types/node@26.6.11)
-      '@rushstack/problem-matcher': 0.2.1(@types/node@26.6.11)
+      '@rushstack/node-core-library': 5.20.3(@types/node@26.6.12)
+      '@rushstack/problem-matcher': 0.2.1(@types/node@26.6.12)
       supports-color: 8.1.1
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
     optional: true
 
-  '@rushstack/ts-command-line@5.3.3(@types/node@26.6.11)':
+  '@rushstack/ts-command-line@5.3.3(@types/node@26.6.12)':
     dependencies:
-      '@rushstack/terminal': 0.22.3(@types/node@26.6.11)
+      '@rushstack/terminal': 0.22.3(@types/node@26.6.12)
       '@types/argparse': 1.0.38
       argparse: 1.0.10
       string-argv: 0.3.2
@@ -2625,7 +2625,7 @@ snapshots:
 
   '@types/cors@2.8.19':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   '@types/deep-eql@4.0.2': {}
 
@@ -2647,7 +2647,7 @@ snapshots:
 
   '@types/mdurl@2.0.0': {}
 
-  '@types/node@26.6.11':
+  '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
 
@@ -2655,7 +2655,7 @@ snapshots:
 
   '@types/ws@8.18.2':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   '@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(eslint@10.16.0)(typescript@6.0.3))(eslint@10.16.0)(typescript@6.0.3)':
     dependencies:
@@ -2813,7 +2813,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3))
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3))
 
   '@vitest/istanbul-lib-coverage@2.1.1': {}
 
@@ -2821,14 +2821,14 @@ snapshots:
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.1.1
 
-  '@vitest/mocker@5.1.2(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3))':
+  '@vitest/mocker@5.1.2(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.27.3)
 
   '@vitest/spy@5.1.2': {}
 
@@ -2986,14 +2986,14 @@ snapshots:
   engine.io@6.6.13:
     dependencies:
       '@types/cors': 2.8.19
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       '@types/ws': 8.18.2
       accepts: 1.3.9
       cookie: 0.7.2
       cors: 2.8.6
       debug: 4.4.3
       engine.io-parser: 5.2.3
-      ws: 8.23.1
+      ws: 8.23.2
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -3225,7 +3225,7 @@ snapshots:
 
   hosted-git-info@9.0.3:
     dependencies:
-      lru-cache: 11.5.4
+      lru-cache: 11.6.0
 
   html-entities@2.6.0: {}
 
@@ -3380,7 +3380,7 @@ snapshots:
 
   lodash@4.18.1: {}
 
-  lru-cache@11.5.4: {}
+  lru-cache@11.6.0: {}
 
   lru-cache@6.0.0:
     dependencies:
@@ -3576,7 +3576,7 @@ snapshots:
   rolldown@1.4.0:
     dependencies:
       '@oxc-project/types': 0.161.0
-      '@rolldown/pluginutils': 1.1.1
+      '@rolldown/pluginutils': 1.1.2
     optionalDependencies:
       '@rolldown/binding-android-arm-eabi': 1.4.0
       '@rolldown/binding-android-arm64': 1.4.0
@@ -3643,7 +3643,7 @@ snapshots:
   socket.io-adapter@2.5.9:
     dependencies:
       debug: 4.4.3
-      ws: 8.23.1
+      ws: 8.23.2
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -3790,9 +3790,9 @@ snapshots:
   universalify@2.0.1:
     optional: true
 
-  unplugin-dts@1.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.4.0)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3)):
+  unplugin-dts@1.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.12))(esbuild@0.27.3)(rolldown@1.4.0)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3)):
     dependencies:
-      '@rollup/pluginutils': 5.6.0(rollup@4.59.0)
+      '@rollup/pluginutils': 5.6.1(rollup@4.59.0)
       '@volar/typescript': 2.4.33(typescript@6.0.3)
       compare-versions: 6.1.1
       debug: 4.4.3
@@ -3803,11 +3803,11 @@ snapshots:
       typescript: 6.0.3
       unplugin: 2.3.11
     optionalDependencies:
-      '@microsoft/api-extractor': 7.57.6(@types/node@26.6.11)
+      '@microsoft/api-extractor': 7.57.6(@types/node@26.6.12)
       esbuild: 0.27.3
       rolldown: 1.4.0
       rollup: 4.59.0
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.27.3)
     transitivePeerDependencies:
       - supports-color
 
@@ -3829,13 +3829,13 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vite-node@6.0.0(@types/node@26.6.11)(esbuild@0.27.3):
+  vite-node@6.0.0(@types/node@26.6.12)(esbuild@0.27.3):
     dependencies:
       cac: 7.1.1
       es-module-lexer: 2.3.2
       obug: 2.2.1
       pathe: 2.0.3
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.27.3)
     transitivePeerDependencies:
       - '@types/node'
       - '@vitejs/devtools'
@@ -3850,13 +3850,13 @@ snapshots:
       - tsx
       - yaml
 
-  vite-plugin-dts@5.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.4.0)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3)):
+  vite-plugin-dts@5.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.12))(esbuild@0.27.3)(rolldown@1.4.0)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3)):
     dependencies:
-      unplugin-dts: 1.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.11))(esbuild@0.27.3)(rolldown@1.4.0)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3))
+      unplugin-dts: 1.1.2(@microsoft/api-extractor@7.57.6(@types/node@26.6.12))(esbuild@0.27.3)(rolldown@1.4.0)(rollup@4.59.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3))
     optionalDependencies:
-      '@microsoft/api-extractor': 7.57.6(@types/node@26.6.11)
+      '@microsoft/api-extractor': 7.57.6(@types/node@26.6.12)
       rollup: 4.59.0
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.27.3)
     transitivePeerDependencies:
       - '@rspack/core'
       - '@vue/language-core'
@@ -3866,17 +3866,17 @@ snapshots:
       - typescript
       - webpack
 
-  vite-tsconfig-paths@6.1.1(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3)):
+  vite-tsconfig-paths@6.1.1(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3)):
     dependencies:
       debug: 4.4.3
       globrex: 0.1.2
       tsconfck: 3.1.6(typescript@6.0.3)
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.27.3)
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3):
+  vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -3884,15 +3884,15 @@ snapshots:
       rolldown: 1.4.0
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       esbuild: 0.27.3
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3)):
+  vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.3))
+      '@vitest/mocker': 5.1.2(vite@8.4.2(@types/node@26.6.12)(esbuild@0.27.3))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -3903,10 +3903,10 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.5.1
       tinyglobby: 0.2.17
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.27.3)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.27.3)
       why-is-node-running: 3.2.1
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
@@ -3936,7 +3936,7 @@ snapshots:
 
   ws@8.21.3: {}
 
-  ws@8.23.1: {}
+  ws@8.23.2: {}
 
   xmlcreate@2.0.4: {}
 
