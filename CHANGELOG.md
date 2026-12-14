@@ -1,6 +1,16 @@
 # Changelog
 
-## [Unreleased] — one operation, one edit; a limit on what an edit adds; back to the head
+## [Unreleased] — `@rljson/server` 0.6.0, named as a dependency
+
+- **`@rljson/server` is a dependency now**, at 0.6.0. The client-server
+  setup this package exports imports it, but it stood under
+  `devDependencies`: an application got a server only if it named one itself,
+  in whatever version it named.
+- The meshes, the client-server tests and the examples run on 0.6.0. It adds
+  a sync group mode that is off unless a node is configured for it. Every
+  scenario passes unchanged, and no source of this package changed.
+
+## [0.3.0] — one operation, one edit; a limit on what an edit adds; back to the head
 
 - **`operationQuietMs`** (off by default): local changes that follow each
   other closer than the window are one operation and go out as one edit,

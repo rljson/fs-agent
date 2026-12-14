@@ -26,6 +26,9 @@ importers:
       '@rljson/rljson':
         specifier: 0.0.92
         version: 0.0.92
+      '@rljson/server':
+        specifier: 0.6.0
+        version: 0.6.0
       socket.io:
         specifier: ^4.8.4
         version: 4.8.4
@@ -36,9 +39,6 @@ importers:
       '@rljson/dna-rljson':
         specifier: ^0.4.0
         version: 0.4.0
-      '@rljson/server':
-        specifier: 0.6.0
-        version: 0.6.0
       '@tssuite/helix-js':
         specifier: 0.9.0
         version: 0.9.0
