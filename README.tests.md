@@ -8,8 +8,8 @@ found in the LICENSE file in the root of this package.
 
 # The test suite, as a document
 
-**78 files, 866 scenarios, 100 % coverage on statements, branches, functions and
-lines.** 865 must pass; one is committed inverted, and §2.11 says which and why.
+**78 files, 868 scenarios, 100 % coverage on statements, branches, functions and
+lines.** 867 must pass; one is committed inverted, and §2.11 says which and why.
 One command runs all of it:
 
 ```bash
@@ -25,7 +25,7 @@ four bugs, one scheduler. CI therefore sets `VITEST_MAX_WORKERS=1`: one file
 at a time. A developer machine has the cores, and there the suite runs in
 parallel in a fraction of the time.
 
-This document says what the suite actually proves, because the number 866 does
+This document says what the suite actually proves, because the number 868 does
 not. It is organised by the question answered rather than by file; the file
 index is at the end.
 
@@ -172,6 +172,15 @@ most one of four buckets — write, announce, recover, conflict — and
 `fs-mesh-matrix-join.spec.ts` proves it reached: **J4+J5** (a joiner keeps its own
 new work and does not resurrect a deletion) and **J9** twice (work done while
 the agent was down is not lost; a deletion made then still propagates).
+
+A node joins once. The hub says its head on every beacon, and a join for each
+head heard while the first still ran judged the folder as one that was away: a
+file saved right after the first join came back in the network's version, the
+save a conflicted copy. `fs-agent-receive-degradation.spec.ts` says the head
+three times before the join has ended and counts one join, with the newest head
+received after it; `fs-mesh-matrix-join.spec.ts` slows a node's join past four
+beacons, saves the file the moment it is there, and finds the save on both
+nodes and no copy.
 
 A file the history deliberately deleted is neither announced nor destroyed: it
 is renamed aside into `.fsagent-recovered/`, which the scanner ignores.
@@ -455,7 +464,7 @@ Open items are in
 ## 5. File index
 
 Counts are what `pnpm test` reports per file, so suites that generate cases in a
-loop are counted as they run. They sum to the 866 above.
+loop are counted as they run. They sum to the 868 above.
 
 ### Mesh tier
 
@@ -466,7 +475,7 @@ loop are counted as they run. They sum to the 866 above.
 | `mesh/fs-mesh-field-defects-f6-f10.spec.ts` | 5 | F6–F10, the same |
 | `mesh/fs-mesh-field-defects-f11.spec.ts` | 1 | F11, the same |
 | `mesh/fs-mesh-matrix.spec.ts` | 5 | the scenario matrix at mesh tier (L7, L8, I7, I7b, I10) |
-| `mesh/fs-mesh-matrix-join.spec.ts` | 4 | the scenario matrix at mesh tier, the J rows (J4+J5, J6, J9 ×2) |
+| `mesh/fs-mesh-matrix-join.spec.ts` | 5 | the scenario matrix at mesh tier, the J rows (J4+J5, J6, J9 ×2), and a joiner that hears the head again while it joins |
 | `mesh/fs-mesh-invariants.spec.ts` | 4 | invariants over the route, not the destination |
 | `mesh/fs-mesh-invariants-churn.spec.ts` | 3 | the same under random churn and partitions, three seeds |
 | `mesh/fs-mesh-wiped-and-reverted.spec.ts` | 8 | a node comes back empty, or holding an older copy |
@@ -498,7 +507,7 @@ loop are counted as they run. They sum to the 866 above.
 | `fs-agent.spec.ts` | 81 | the agent's surface |
 | `fs-scanner.spec.ts` | 65 | scanning, watching, the scan cache, the agent's own writes |
 | `fs-agent-degradation.spec.ts` | 16 | what the agent does when a dependency fails, and the shapes no scenario reaches |
-| `fs-agent-receive-degradation.spec.ts` | 16 | receiving when a part of it fails — a tree it cannot read, a stamp or state it cannot file, a folder that moves under the apply, a join |
+| `fs-agent-receive-degradation.spec.ts` | 17 | receiving when a part of it fails — a tree it cannot read, a stamp or state it cannot file, a folder that moves under the apply, a join, and a join that hears the head again |
 | `fs-receive.spec.ts` | 11 | what a node does with a head that arrived |
 | `fs-relate.spec.ts` | 11 | same / behind / ahead / fork / incomplete |
 | `fs-merge.spec.ts` | 22 | `merge3` — the conflict table by example — and copy naming |

@@ -1,14 +1,35 @@
 # Changelog
 
-## [Unreleased] — `@rljson/server` 0.6.0, named as a dependency
+## [Unreleased] — a node joins once; `@rljson/server` 0.6.0, named as a dependency
 
+- **A node joins once.** A node without a head joins the first head it
+  hears. Every head it heard while that join still ran started another join
+  behind it — and a hub says its head again on every state beacon. A join
+  judges the folder as one that was away: a file somebody saved right after
+  the first join was put back to the network's version, and the save was
+  kept as `… (conflicted copy <time> local)` on every node. Saved between
+  the scan and the write of such a join, it was replaced with no copy. In
+  the code since 0.2.0. Now one join runs at a time, and the newest head
+  heard meanwhile is received when it has ended, like every later head — or
+  joined, when the join failed.
 - **`@rljson/server` is a dependency now**, at 0.6.0. The client-server
   setup this package exports imports it, but it stood under
   `devDependencies`: an application got a server only if it named one itself,
   in whatever version it named.
 - The meshes, the client-server tests and the examples run on 0.6.0. It adds
   a sync group mode that is off unless a node is configured for it. Every
-  scenario passes unchanged, and no source of this package changed.
+  scenario passes unchanged on it.
+- **The hub of the large-file tests has a state beacon**, as a real hub
+  has. Windows refuses to replace a file somebody holds open, and the
+  agent's own scanner holds a file while it hashes it: 60 MB took 0.8 s on a
+  machine that ran other suites at once, longer than the rename tries again.
+  The agent then skips the file and writes it when it hears the head again.
+  The hub of these tests never said it again, so the nodes stayed apart and
+  the test ran into its timeout. Their poll reads a file once per version
+  now, not five times a second.
+- The history test that writes a growing file awaits the writes it started.
+  One still under way ended after the folder was removed, and that stopped
+  two releases at the upload.
 
 ## [0.3.0] — one operation, one edit; a limit on what an edit adds; back to the head
 

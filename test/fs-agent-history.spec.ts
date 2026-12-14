@@ -306,13 +306,16 @@ describe('FsAgent — the history a host reads, and going back', () => {
       await authors(a, () => a.write('later.txt', 'later'));
       await a.write('growing.log', 'x');
       let size = 1;
+      const writes: Promise<unknown>[] = [];
       const writer = setInterval(() => {
-        void a.write('growing.log', 'x'.repeat(++size));
+        writes.push(a.write('growing.log', 'x'.repeat(++size)));
       }, 20);
       try {
         expect(await a.agent.restoreRevision(revision)).toBe('busy');
       } finally {
         clearInterval(writer);
+        // A write still under way would end after the folder is removed.
+        await Promise.allSettled(writes);
       }
       // Nothing was changed: what the revision lacks is all still there.
       expect(await a.read('later.txt')).toBe('later');
