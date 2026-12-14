@@ -28,7 +28,7 @@
       "io": "IoMem, createSocketPair: client/server setup",
       "hash": "tree hashing",
       "rljson": "types",
-      "server": "test: Client, Server over Socket.IO"
+      "server": "Client, Server, SocketIoBridge: the exported client-server setup, its live examples and the tests"
     },
 
     // "<repo-b>": "why / API"

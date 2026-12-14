@@ -14,15 +14,24 @@
 //   J4+J5 a joiner with new work and a file the fleet deleted
 //   J6    a joiner with its own version of a file the fleet changed
 //   J9    a chain that disagrees with its folder  (was: no test at any tier)
+//
+// And one that is no row of the matrix, because folder and history agree in
+// it: a joiner that hears the head again while it still joins.
 // .............................................................................
 
 import { existsSync } from 'fs';
 import { readFile, rm, writeFile } from 'fs/promises';
 import { join } from 'path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RECOVERED_DIR } from '../../src/fs-agent.ts';
-import { buildFsMesh, sleep, whyNot, type FsMesh } from './fs-mesh.ts';
+import {
+  buildFsMesh,
+  MESH_BEACON_MS,
+  sleep,
+  whyNot,
+  type FsMesh,
+} from './fs-mesh.ts';
 
 describe('the scenario matrix, at the mesh tier', () => {
   let mesh: FsMesh | undefined;
@@ -32,6 +41,7 @@ describe('the scenario matrix, at the mesh tier', () => {
   afterEach(async () => {
     await mesh?.stop();
     mesh = undefined;
+    vi.restoreAllMocks();
     await rm(base, { recursive: true, force: true, maxRetries: 10 });
   });
 
@@ -236,6 +246,51 @@ describe('the scenario matrix, at the mesh tier', () => {
     ).toBeDefined();
     expect(await joiner.read(copy as string)).toBe('but I edited it too');
   }, 180_000);
+
+  // ...........................................................................
+  // A joiner that hears the head again while it still joins.
+  //
+  // A join takes as long as the folder is large, and the hub says its head on
+  // every beacon. Each head heard meanwhile used to start a join of its own,
+  // queued behind the first — and a join judges the folder as one that was
+  // away. So what somebody saved right after the first join was, to the
+  // second, a version this node had made while away: the head's version came
+  // back, and the save became a conflicted copy on every node.
+  //
+  // A node joins once. What it hears meanwhile is received afterwards, like
+  // every later head.
+  // ...........................................................................
+  it('a joiner joins once: a file saved right after its join stays', async () => {
+    mesh = await buildFsMesh({ root: root('once'), names: ['A', 'B'] });
+    const [A, B] = [mesh.node('A'), mesh.node('B')];
+
+    // A slow machine: a join of A outlasts four beacons.
+    const inner = A.agent as unknown as { _join(head?: string): Promise<void> };
+    const join0 = inner._join.bind(inner);
+    const joins = vi.spyOn(inner, '_join').mockImplementation(async (head) => {
+      await sleep(4 * MESH_BEACON_MS);
+      return join0(head);
+    });
+
+    await B.write('doc.txt', 'from B');
+    expect(await A.settlesOn(['doc.txt'])).toEqual(['doc.txt']);
+    // Somebody saves the file the moment it is there.
+    await A.write('doc.txt', 'saved on A');
+
+    const result = await mesh.converged({ timeoutMs: 60_000, stableMs: 4_000 });
+    expect(result.converged, whyNot(result)).toBe(true);
+    for (const node of [A, B]) {
+      expect(
+        await node.read('doc.txt'),
+        `${node.name} holds the version from before the save`,
+      ).toBe('saved on A');
+      expect(
+        await node.files(),
+        `${node.name} holds a copy of a file that was never in conflict`,
+      ).toEqual(['doc.txt']);
+    }
+    expect(joins).toHaveBeenCalledTimes(1);
+  }, 120_000);
 
   // ...........................................................................
   // J9, the destructive half: a DELETION performed while the agent was down.

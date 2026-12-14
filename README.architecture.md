@@ -590,6 +590,14 @@ each against the chain and never against the disk:
 | `recover` | on disk, and REMOVED by the history | a stale copy: moved into `.fsagent-recovered/`, nothing said |
 | `conflict` | live on both sides, different bytes | the head's bytes win; the local copy is kept aside as `<name> (conflicted copy <UTC time> local)<ext>` |
 
+**A node joins once.** A join takes as long as the folder is large, and the hub
+says its head again on every beacon. A head heard while a join runs waits — the
+newest one only — and is received when the join has ended, like every later
+head. A second join would judge the folder as one that was away, and take what
+somebody saved since the first for a version made while away: the head's bytes
+back in place, the save a conflicted copy. A join that failed is tried again
+with the head that waited, or with the next one the hub says.
+
 `recover` is what makes a restored backup safe: nothing is resurrected and
 nothing is destroyed. If no head arrives within the wait, the folder is the
 origin of its own history. An empty head is a fact, not an absence: a fleet that

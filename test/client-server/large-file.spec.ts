@@ -11,7 +11,14 @@ import { createTreesTableCfg, Route, type SyncConfig } from '@rljson/rljson';
 import { Client, Server, SocketIoBridge } from '@rljson/server';
 
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { createServer, type Server as HttpServer } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -38,6 +45,17 @@ const TREE = 'sharedTree';
 const SYNC: SyncConfig = { causalOrdering: true, includeClientIdentity: true };
 const SOCKET_CAP = 50 * 1024 * 1024;
 const LARGE = 60 * 1024 * 1024;
+
+/**
+ * How often the hub says its head again, as a real hub does.
+ *
+ * Windows refuses to replace a file somebody holds open, and the agent's own
+ * scanner holds a file while it hashes it: 60 MB took 0.8 s on a machine that
+ * ran other suites at once, longer than the rename tries again. The agent then
+ * skips the file and writes it when it hears the head again. Without a beacon
+ * nobody said it, and the two nodes stayed apart until the test ran out.
+ */
+const BEACON_MS = 1_000;
 
 interface Node {
   name: string;
@@ -76,8 +94,26 @@ const sha = (data: Buffer): string =>
 const filesIn = async (folder: string): Promise<string[]> =>
   (await readdir(folder)).filter((name) => !name.startsWith('.fsagent'));
 
-const shaOfFile = async (path: string): Promise<string | undefined> =>
-  readFile(path).then(sha, () => undefined);
+/**
+ * The hash of every file a poll has read, by the version it read.
+ *
+ * A read holds a file open, and Windows refuses to replace a file somebody
+ * holds: the agent skips it until it hears the head again. A poll that
+ * hashes 60 MB five times a second stands in the agent's way each time, so a
+ * poll reads a file once per version it sees.
+ */
+const hashed = new Map<string, { version: string; sha: string }>();
+
+const shaOfFile = async (path: string): Promise<string | undefined> => {
+  const st = await stat(path).catch(() => undefined);
+  if (!st) return undefined;
+  const version = `${st.ino} ${st.mtimeMs} ${st.size}`;
+  const known = hashed.get(path);
+  if (known?.version === version) return known.sha;
+  const digest = await readFile(path).then(sha, () => undefined);
+  if (digest !== undefined) hashed.set(path, { version, sha: digest });
+  return digest;
+};
 
 /**
  * Polls until `fn()` is truthy; fails with `what` and both folders when it
@@ -189,6 +225,7 @@ describe('a file above the socket cap, over real Socket.IO', () => {
     );
     server = new Server(route, serverIo, new BsMem(), {
       syncConfig: SYNC,
+      stateBeaconMs: BEACON_MS,
       stamp: { domain: 'test', hub: 'hub' },
     });
     await server.init();
@@ -284,12 +321,15 @@ describe('a file above the socket cap, over real Socket.IO', () => {
     await startSync(b);
 
     // Both versions on both nodes: one at big.bin, the other as a
-    // conflicted copy.
+    // conflicted copy. Nothing is read before the copy is there: the merge
+    // replaces big.bin first, and a read would stand in its way.
     const both = async (n: Node): Promise<boolean> => {
+      const names = (await filesIn(n.folder)).filter(
+        (name) => !name.startsWith('.'),
+      );
+      if (names.length < 2) return false;
       const shas = await Promise.all(
-        (await filesIn(n.folder)).map((name) =>
-          shaOfFile(join(n.folder, name)),
-        ),
+        names.map((name) => shaOfFile(join(n.folder, name))),
       );
       return shas.includes(sha(fromA)) && shas.includes(sha(fromB));
     };

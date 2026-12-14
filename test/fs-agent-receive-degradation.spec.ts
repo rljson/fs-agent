@@ -304,6 +304,35 @@ describe('FsAgent — receiving, when a part of it fails', () => {
       await until(() => agent.ownHead === head.head, 'the second join worked');
     });
 
+    it('runs once, and what the hub said while it ran is received after it', async () => {
+      const { agent, db, bs, beacon } = await start();
+      const head = await history(db, bs);
+      // The network's next edit, made while this node still joins.
+      await writeFile(join(peerDir, 'new.txt'), 'new');
+      const next = await announceAsPeer(db, TREE, {
+        tree: await new FsAgent(peerDir, bs, ORIGIN_FIXTURE).extract(),
+        changed: ['new.txt'],
+        previous: [head.head],
+      });
+      const joins = vi.spyOn(
+        agent as unknown as { _join(head?: string): Promise<void> },
+        '_join',
+      );
+
+      // A join takes as long as the folder is large, and the hub says its
+      // head on every beacon — here twice more before the join has ended.
+      beacon(head.head);
+      beacon(head.head);
+      beacon(next.head);
+      await until(() => agent.ownHead === next.head, 'the newest head was received');
+
+      // One join. A second one would judge the folder as one that was away,
+      // and take a file saved since the first for a version of its own.
+      expect(joins.mock.calls).toEqual([[head.head]]);
+      expect(readFileSync(join(dir, 'new.txt'), 'utf-8')).toBe('new');
+      expect(errors()).toBe('');
+    });
+
     it('that fails after waiting for the network is recorded too', async () => {
       await writeFile(join(dir, 'mine.txt'), 'mine');
       const { agent, db, bs, beacon } = await start({ joinWaitMs: 5_000 });

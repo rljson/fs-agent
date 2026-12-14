@@ -2602,6 +2602,8 @@ export class FsAgent {
     timer: ReturnType<typeof setTimeout>;
     done: (head: string | undefined) => void;
   };
+  /** The join under way, and the newest head heard while it runs. */
+  private _joining?: { heard?: string };
   /** Authors again shortly, once the watcher has caught up. */
   private _authorSoon?: () => void;
   /** The merge that waited for a stamp last, so a second wait is told. */
@@ -3521,9 +3523,7 @@ export class FsAgent {
       timer,
       done: (head) => {
         this._endJoinWait();
-        void this._exclusive(() => this._writing(() => this._join(head))).catch((err) =>
-          this._writeSyncError('join', err),
-        );
+        this._joinOnce(head);
       },
     };
   }
@@ -3532,6 +3532,35 @@ export class FsAgent {
   private _endJoinWait(): void {
     if (this._joinWait) clearTimeout(this._joinWait.timer);
     this._joinWait = undefined;
+  }
+
+  /**
+   * Starts a join — one at a time.
+   *
+   * A join takes as long as the folder is large, and the hub says its head
+   * again on every beacon. A join for each of them would run although the
+   * folder has a head by then, and would take what somebody saved since the
+   * first one for work done while away: the head's version back in its
+   * place, the save a conflicted copy. So a head heard while a join runs
+   * waits, the newest one only, and is heard again when the join has ended:
+   * received like every later head — or joined, when the join failed.
+   * @param head - The network's head, or `undefined` when none came.
+   */
+  private _joinOnce(head: string | undefined): void {
+    if (this._joining) {
+      // `undefined` comes from a wait that ended meanwhile, after the sync was
+      // started again: the hub's next beacon says the head again.
+      this._joining.heard = head;
+      return;
+    }
+    const joining: { heard?: string } = {};
+    this._joining = joining;
+    void this._exclusive(() => this._writing(() => this._join(head)))
+      .catch((err) => this._writeSyncError('join', err))
+      .finally(() => {
+        this._joining = undefined;
+        this._hear(joining.heard);
+      });
   }
 
   /**
@@ -3722,10 +3751,8 @@ export class FsAgent {
       this._joinWait.done(head);
       return;
     }
-    if (this._ownHead === undefined) {
-      void this._exclusive(() => this._writing(() => this._join(head))).catch((err) =>
-        this._writeSyncError('join', err),
-      );
+    if (this._joining || this._ownHead === undefined) {
+      this._joinOnce(head);
       return;
     }
     this._heard = head;
