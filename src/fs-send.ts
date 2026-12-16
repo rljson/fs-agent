@@ -29,16 +29,69 @@ export interface AuthoringQuestion {
    * disappearance is still refused, however few of its files are left.
    */
   heldBack?: ReadonlySet<string>;
+  /** The size in bytes of each file of `folder`, by path. */
+  sizes?: ReadonlyMap<string, number>;
+  /**
+   * The most new content an edit may add, in bytes — see {@link growthOf}.
+   * Without it, an edit may add any amount.
+   */
+  growthLimit?: number;
 }
 
 /** Nothing held back. */
 const NOTHING_HELD: ReadonlySet<string> = new Set();
 
+/** No sizes known. */
+const NO_SIZES: ReadonlyMap<string, number> = new Map();
+
 /** What {@link planAuthoring} decided. */
 export type AuthoringPlan =
   | { kind: 'unchanged' }
   | { kind: 'author'; changed: string[]; removed: string[] }
-  | { kind: 'refused'; disappeared: string[]; held: number };
+  | { kind: 'refused'; disappeared: string[]; held: number }
+  | { kind: 'tooLarge'; growth: Growth; limit: number };
+
+// .............................................................................
+/** The new content an edit adds — see {@link growthOf}. */
+export interface Growth {
+  /** Its bytes, each content counted once. */
+  bytes: number;
+  /** The paths that hold it, largest first. */
+  paths: string[];
+}
+
+/**
+ * The new content `folder` holds beyond `head`: the files whose content the
+ * head holds nowhere, each content counted once.
+ *
+ * A file moved, renamed or copied inside the folder adds nothing, because its
+ * content is in the head already and no peer has to fetch it. A file whose
+ * size is unknown counts nothing.
+ * @param folder - The folder, `path → blobId`.
+ * @param head - The head, `path → blobId`.
+ * @param sizes - The size of each file of `folder`, by path.
+ * @returns The bytes and the paths that hold them, largest first.
+ */
+export const growthOf = (
+  folder: ReadonlyMap<string, string>,
+  head: ReadonlyMap<string, string>,
+  sizes: ReadonlyMap<string, number>,
+): Growth => {
+  const known = new Set(head.values());
+  const counted = new Set<string>();
+  const paths: Array<[string, number]> = [];
+  let bytes = 0;
+  for (const [path, blob] of folder) {
+    if (blob === DIR_MARKER || known.has(blob)) continue;
+    const size = sizes.get(path) ?? 0;
+    paths.push([path, size]);
+    if (counted.has(blob)) continue;
+    counted.add(blob);
+    bytes += size;
+  }
+  paths.sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1));
+  return { bytes, paths: paths.map(([path]) => path) };
+};
 
 // .............................................................................
 /**
@@ -67,9 +120,15 @@ export type AuthoringPlan =
  * to come would be authored as deleted, on every node, while they are being
  * copied. A held file is let go when it is back, when the head no longer has
  * it, or when the watcher sees it deleted after it came back.
- * @param q - The folder, the head, and the floors.
- * @returns `unchanged`, `author` with the delta against the head, or
- *   `refused` with the files that disappeared.
+ *
+ * **An edit adds at most `growthLimit`.** Content the head holds nowhere is
+ * what every peer has to fetch, so an edit that adds more than the limit is
+ * not authored at all. The refusal holds by itself: every pass asks again,
+ * and the edit goes out once the folder no longer adds more than the limit.
+ * A disappearance is judged first.
+ * @param q - The folder, the head, the floors and the limit.
+ * @returns `unchanged`, `author` with the delta against the head, `refused`
+ *   with the files that disappeared, or `tooLarge` with the new content.
  */
 export const planAuthoring = (q: AuthoringQuestion): AuthoringPlan => {
   const changed: string[] = [];
@@ -112,5 +171,11 @@ export const planAuthoring = (q: AuthoringQuestion): AuthoringPlan => {
   const stillHeld = disappeared.some((path) => heldBack.has(path));
 
   if (mass || allGone || stillHeld) return { kind: 'refused', disappeared, held };
+  if (q.growthLimit !== undefined) {
+    const growth = growthOf(q.folder, q.head, q.sizes ?? NO_SIZES);
+    if (growth.bytes > q.growthLimit) {
+      return { kind: 'tooLarge', growth, limit: q.growthLimit };
+    }
+  }
   return { kind: 'author', changed: changed.sort(), removed: removed.sort() };
 };

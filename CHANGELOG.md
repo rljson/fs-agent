@@ -1,6 +1,66 @@
 # Changelog
 
-## [Unreleased] — the all-gone floor judges a folder emptied, not one that shrinks
+## [Unreleased] — a node joins once; `@rljson/server` 0.6.0, named as a dependency
+
+- **A node joins once.** A node without a head joins the first head it
+  hears. Every head it heard while that join still ran started another join
+  behind it — and a hub says its head again on every state beacon. A join
+  judges the folder as one that was away: a file somebody saved right after
+  the first join was put back to the network's version, and the save was
+  kept as `… (conflicted copy <time> local)` on every node. Saved between
+  the scan and the write of such a join, it was replaced with no copy. In
+  the code since 0.2.0. Now one join runs at a time, and the newest head
+  heard meanwhile is received when it has ended, like every later head — or
+  joined, when the join failed.
+- **`@rljson/server` is a dependency now**, at 0.6.0. The client-server
+  setup this package exports imports it, but it stood under
+  `devDependencies`: an application got a server only if it named one itself,
+  in whatever version it named.
+- The meshes, the client-server tests and the examples run on 0.6.0. It adds
+  a sync group mode that is off unless a node is configured for it. Every
+  scenario passes unchanged on it.
+- **The hub of the large-file tests has a state beacon**, as a real hub
+  has. Windows refuses to replace a file somebody holds open, and the
+  agent's own scanner holds a file while it hashes it: 60 MB took 0.8 s on a
+  machine that ran other suites at once, longer than the rename tries again.
+  The agent then skips the file and writes it when it hears the head again.
+  The hub of these tests never said it again, so the nodes stayed apart and
+  the test ran into its timeout. Their poll reads a file once per version
+  now, not five times a second.
+- The history test that writes a growing file awaits the writes it started.
+  One still under way ended after the folder was removed, and that stopped
+  two releases at the upload.
+
+## [0.3.0] — one operation, one edit; a limit on what an edit adds; back to the head
+
+- **`operationQuietMs`** (off by default): local changes that follow each
+  other closer than the window are one operation and go out as one edit,
+  once the folder was quiet that long. While an operation is open no head is
+  applied; the newest one heard is received right after, so the work is
+  still authored first. A file still being written keeps it open;
+  `operationMaxMs` (default `OPERATION_MAX_MS`, 30 minutes) ends it all the
+  same, with an `operation/cut` signal. `operationOpen` says whether one is
+  open.
+- **`growthLimit`** (off by default): an edit that adds more new content —
+  what the own head holds nowhere — than the limit is not authored. Nothing
+  is stored, appended or announced; `growth/refused` (required) says so once
+  and `growthRefusal` names it until the folder adds no more than the limit.
+  A move, a rename or a copy inside the folder adds nothing; the first state
+  of a folder counts like any edit. Heads from others are still received.
+  `growthOf` and `planAuthoring` decide it without a filesystem.
+- **`rollBackToHead()`** puts the folder back to the own head and authors
+  nothing: every new or changed path moves into
+  `.fsagent-recovered/rollback <time>/` under its path, the head's versions
+  are written back. A path that cannot be moved stays and is not
+  overwritten. `growth/rolledBack` says where each path went.
+- **`restoreRevision` rejects with `GrowthRefusedError`** while local work is
+  refused for its size: it could not record that work first, and its prune
+  would delete files no other node has.
+- `conflict-sync.spec.ts` waits for B's head as well as its file: B writes
+  the file before it records the head, and under load the test read the
+  head in between.
+
+## [0.2.13] — the all-gone floor judges a folder emptied, not one that shrinks
 
 - **More than `ALL_GONE_MIN_FILES` (10) files must disappear at once, and that
   many or fewer remain.** Before, one file of a folder of eleven deleted was
