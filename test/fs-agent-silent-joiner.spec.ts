@@ -28,14 +28,48 @@ import { ORIGIN_FIXTURE } from './origin-fixture.ts';
 describe('FsAgent — an agent with nothing to say does not speak', () => {
   const dir = join(process.cwd(), 'test-temp-silent-joiner');
 
+  /**
+   * Everything a test started, torn down whether or not it got that far.
+   *
+   * Each test used to stop its own watcher on its last line, which is the one
+   * line a failing assertion never reaches — so a single failure left a live
+   * watcher holding the folder, `afterEach` blocked for its full 30 seconds
+   * trying to remove it, and every later test in the file failed in the hook
+   * rather than on its own merits. One assertion cost four.
+   */
+  const agents: FsAgent[] = [];
+  const stops: Array<() => void> = [];
+
   beforeEach(async () => {
     await rm(dir, { recursive: true, force: true, maxRetries: 10 });
     await mkdir(dir, { recursive: true });
   });
 
   afterEach(async () => {
+    for (const stop of stops.splice(0)) stop();
+    for (const agent of agents.splice(0)) agent.scanner.stopWatch();
     await rm(dir, { recursive: true, force: true, maxRetries: 10 });
   });
+
+  /**
+   * Waits for something to become true, rather than for a fixed time.
+   *
+   * A sleep long enough for a loaded Windows machine is wasted on every run
+   * that did not need it, and a sleep short enough to be quick fails on the
+   * one run that did — which is how these tests failed: the work was done at
+   * 500ms and the assertion had stopped looking at 400.
+   * @param check - What has to hold.
+   * @param timeoutMs - How long to keep looking.
+   */
+  const until = async (
+    check: () => boolean,
+    timeoutMs = 10_000,
+  ): Promise<void> => {
+    const deadline = Date.now() + timeoutMs;
+    while (!check() && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 20));
+    }
+  };
 
   const setup = async () => {
     const io = new IoMem();
@@ -53,24 +87,27 @@ describe('FsAgent — an agent with nothing to say does not speak', () => {
     return { db, connector, sent };
   };
 
-  const agentFor = (bs: BsMem) =>
-    new FsAgent(dir, bs, {
+  const agentFor = (bs: BsMem) => {
+    const agent = new FsAgent(dir, bs, {
       ...ORIGIN_FIXTURE,
-      timeouts: { debounceMs: 1},
+      timeouts: { debounceMs: 1 },
     });
+    agents.push(agent);
+    return agent;
+  };
 
   it('says nothing when the folder is empty and nothing is remembered', async () => {
     const { db, connector, sent } = await setup();
     const agent = agentFor(new BsMem());
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const stop = await agent.syncToDb(db, connector, 'fsTree');
+    stops.push(await agent.syncToDb(db, connector, 'fsTree'));
+    // An absence cannot be polled for: the only way to show that nothing is
+    // said is to give it time and look.
     await new Promise((r) => setTimeout(r, 200));
 
     expect(sent).toEqual([]);
 
-    stop();
-    agent.scanner.stopWatch();
     warnSpy.mockRestore();
   });
 
@@ -83,8 +120,8 @@ describe('FsAgent — an agent with nothing to say does not speak', () => {
     await writeFile(join(dir, 'a.txt'), 'a');
 
     const agent = agentFor(bs);
-    const stop = await agent.syncToDb(db, connector, 'fsTree');
-    await new Promise((r) => setTimeout(r, 200));
+    stops.push(await agent.syncToDb(db, connector, 'fsTree'));
+    await until(() => sent.length >= 1);
     expect(sent.length).toBe(1);
 
     sent.length = 0;
@@ -92,14 +129,9 @@ describe('FsAgent — an agent with nothing to say does not speak', () => {
     // Polled: on Windows the scanner stats a vanished path four times (up to
     // ~480 ms) before it believes a deletion, so a fixed 400 ms ended before
     // the push on every Windows run.
-    for (let i = 0; i < 30 && sent.length === 0; i++) {
-      await new Promise((r) => setTimeout(r, 100));
-    }
+    await until(() => sent.length > 0);
 
     expect(sent.length).toBeGreaterThan(0);
-
-    stop();
-    agent.scanner.stopWatch();
   });
 
   it('speaks as soon as it has something of its own', async () => {
@@ -107,17 +139,15 @@ describe('FsAgent — an agent with nothing to say does not speak', () => {
     const agent = agentFor(new BsMem());
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const stop = await agent.syncToDb(db, connector, 'fsTree');
+    stops.push(await agent.syncToDb(db, connector, 'fsTree'));
     await new Promise((r) => setTimeout(r, 200));
     expect(sent).toEqual([]);
 
     await writeFile(join(dir, 'mine.txt'), 'mine');
-    await new Promise((r) => setTimeout(r, 400));
+    await until(() => sent.length > 0);
 
     expect(sent.length).toBeGreaterThan(0);
 
-    stop();
-    agent.scanner.stopWatch();
     warnSpy.mockRestore();
   });
 
@@ -133,16 +163,14 @@ describe('FsAgent — an agent with nothing to say does not speak', () => {
     const agent = agentFor(new BsMem());
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const stop = await agent.syncToDb(db, connector, 'fsTree');
-    await new Promise((r) => setTimeout(r, 200));
+    stops.push(await agent.syncToDb(db, connector, 'fsTree'));
+    await until(() => sent.length >= 1);
 
     expect(sent.length).toBe(1);
     expect(
       warnSpy.mock.calls.some((c) => String(c[0]).includes('joining quietly')),
     ).toBe(false);
 
-    stop();
-    agent.scanner.stopWatch();
     warnSpy.mockRestore();
   });
 

@@ -130,7 +130,14 @@ describe('a divergence is a difference in CONTENT', () => {
     await rm(peerDir, { recursive: true, force: true, maxRetries: 10 });
 
     beacon(peer.head);
-    await sleep(300);
+    // Polled, not slept: 300 ms is enough for this file alone and not for the
+    // full suite, where the merge landed late and the assertion read a null
+    // status — a working agent failing on a fixed wait.
+    const deadline = Date.now() + 20_000;
+    while (agent.antiEntropyStatus?.lastRepair?.action !== 'merge') {
+      if (Date.now() > deadline) throw new Error('timed out waiting: the merge');
+      await sleep(10);
+    }
 
     // Merged — both files are here — and still different from what the hub
     // says until the hub hears the merge.

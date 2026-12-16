@@ -420,7 +420,9 @@ Details in [README.api.md § The history](README.api.md#the-history).
 
 |  |  |
 | --- | --- |
-| `agent.stageTimings` | milliseconds per stage of the **last** cycle — scan, announce, fetch, write. A total says a run was slow; this says where |
+| `agent.stageTimings` | milliseconds per stage of the **last** cycle: `push.scan`, `push.hash`, `push.store`, `push.announce`, `apply.fetch`, `apply.write`. A total says a run was slow; this says where. A stage that is absent did not run. The stages overlap and do not add up to the total — see [README.api.md § Per-stage timings](README.api.md#per-stage-timings) |
+| `onTimings(report)` | an option: called once per finished cycle, so a test suite or a fleet gets the figures without this package deciding where they go. May be `async` |
+| `logTimings` | an option: one console line per cycle, off by default, one line per second unless the cycle took over 3 s. `RLJSON_FS_TIMINGS_MS` changes the gap |
 | `agent.ownHead` | the chain entry this folder stands on |
 | `agent.antiEntropyStatus` | what the last head the hub said made this machine do — `diverged`, since when, and the last action (`pull`, `push`, `merge` or `blocked`) |
 | `agent.scanner.onChange(cb)` | every filesystem event the scanner accepted |
