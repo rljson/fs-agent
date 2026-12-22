@@ -22,6 +22,8 @@
   is as quiet as a real one. **Still open:** a head that arrives after a write
   and before the watcher reports it finds no operation open, so the work goes
   out as two edits. Nothing is lost by it.
+- `typescript-eslint` 8.77, `eslint-plugin-jsdoc` 65.9 and `vite` 8.4.5 for
+  development.
 
 ## [0.3.1] — a node joins once; `@rljson/server` 0.6.0, named as a dependency
 
