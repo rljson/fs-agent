@@ -17,7 +17,6 @@ import {
   lstat,
   rmdir,
   stat,
-  utimes,
 } from 'fs/promises';
 import { dirname, join, relative, resolve, sep } from 'path';
 
@@ -25,6 +24,7 @@ import {
   ATOMIC_TMP_PREFIX,
   atomicWriteFileSync,
   atomicWriteStream,
+  type WrittenFile,
 } from './fs-atomic-write.ts';
 import { FsBlobAdapter } from './fs-blob-adapter.ts';
 import { carriedNodes, fileNode, graftTree } from './fs-carry.ts';
@@ -1157,16 +1157,23 @@ export class FsAgent {
    * keeps the caller's two error messages telling the truth.
    * @param filePath - Where the file goes.
    * @param stream - The bytes.
+   * @param mtime - The timestamp the file gets, if any.
+   * @returns What was written.
    */
   private static async _atomicWriteStream(
     filePath: string,
     stream: ReadableStream<Uint8Array>,
-  ): Promise<void> {
-    return atomicWriteStream(filePath, stream, (error) =>
-      Object.assign(
-        error instanceof Error ? error : new Error(String(error)),
-        { __blobRead: true },
-      ),
+    mtime?: Date,
+  ): Promise<WrittenFile> {
+    return atomicWriteStream(
+      filePath,
+      stream,
+      (error) =>
+        Object.assign(
+          error instanceof Error ? error : new Error(String(error)),
+          { __blobRead: true },
+        ),
+      mtime,
     );
   }
 
@@ -1628,37 +1635,18 @@ export class FsAgent {
           // Written to a temp file and renamed into place, so nothing — not a
           // user, not this agent's own scanner — ever sees the file at a
           // partial size under its real name. See `_atomicWriteStream`.
-          await FsAgent._atomicWriteStream(filePath, fileStream);
+          const written = await FsAgent._atomicWriteStream(
+            filePath,
+            fileStream,
+            meta.mtime ? new Date(meta.mtime) : undefined,
+          );
           this._restoreWritten++;
 
-          // Preserve mtime
-          /* v8 ignore else -- @preserve */
-          if (meta.mtime) {
-            const mtime = new Date(meta.mtime);
-            await utimes(filePath, mtime, mtime);
-          }
-
           // Remember what was put there, so a repeat restore recognises its
-          // own work without re-reading the file.
-          //
-          // The mtime recorded is the one the file ENDED UP with, read back
-          // rather than taken from the tree. A tree node carries no mtime —
-          // it is excluded from the content identity (see `FsScanner`) — so
-          // taking it from `meta` recorded `undefined` and this whole shortcut
-          // stopped applying: measured as `wrote 1, left 1 already-correct`
-          // becoming `wrote 2` on a tree where nothing had changed, which on
-          // the production catalogue is 80 GB of needless writes per restore.
-          //
-          // One `stat` against writing the bytes again is not a cost worth
-          // avoiding. It is also the honest value either way: when a peer
-          // DOES send an mtime the `utimes` above has already applied it, so
-          // this reads back what that produced.
-          const written = await stat(filePath).catch(
-            /* v8 ignore next -- @preserve the file was just written successfully */
-            () => undefined,
-          );
+          // own work without re-reading the file. As the staged file was, not
+          // as the path is now: somebody may have saved there since.
           /* v8 ignore else -- @preserve */
-          if (meta.size !== undefined && written !== undefined) {
+          if (meta.size !== undefined) {
             // Bounded. This is a shortcut for recognising this agent's own
             // work, and a shortcut that grows without limit stops being one:
             // it is keyed by absolute path and nothing ever removed an entry,
@@ -1672,14 +1660,14 @@ export class FsAgent {
             this._restoredBlobs.set(filePath, {
               blobId: meta.blobId,
               size: meta.size,
-              mtime: written.mtime.getTime(),
+              mtime: written.mtime,
             });
             if (isOwnRoot) {
               this._scanner.noteWrite(
                 meta.relativePath,
                 meta.blobId,
                 meta.size,
-                written.mtime.getTime(),
+                written.mtime,
               );
             }
           }
@@ -2602,6 +2590,8 @@ export class FsAgent {
     timer: ReturnType<typeof setTimeout>;
     done: (head: string | undefined) => void;
   };
+  /** What the folder held when the sync started, until it has a head. */
+  private _startTree?: FsTree;
   /** The join under way, and the newest head heard while it runs. */
   private _joining?: { heard?: string };
   /** Authors again shortly, once the watcher has caught up. */
@@ -3452,6 +3442,7 @@ export class FsAgent {
       });
       this._announceOwn();
     } else if (this._joinWaitMs > 0) {
+      this._startTree = initial;
       this._startJoinWait();
     } else {
       await this._exclusive(() => this._author(initial));
@@ -3577,7 +3568,17 @@ export class FsAgent {
   private async _join(head: string | undefined): Promise<void> {
     const folderTree = await this._scanner.scanFresh();
     const joined = head === undefined ? undefined : await this._treeOf(head);
+    const start = this._startTree;
+    this._startTree = undefined;
     if (head === undefined || !joined) {
+      // What the folder held when the sync started is its first state; what
+      // was saved or deleted since is an edit of it. As one state, a folder
+      // edited during the wait shared no history with one that started from
+      // the same files, and the edit became a conflict with the version it
+      // had replaced.
+      const watched = [...this._watched];
+      if (start) await this._author(start);
+      for (const path of watched) this._watched.add(path);
       await this._author(folderTree);
       return;
     }
@@ -4207,9 +4208,11 @@ export class FsAgent {
           const blob = outcome.merged.get(path) as string;
           const full = join(this._rootPath, ...path.split('/'));
           await mkdir(dirname(full), { recursive: true });
-          await FsAgent._atomicWriteStream(full, await this._bs.getBlobStream(blob));
-          const st = await stat(full);
-          this._scanner.noteWrite(path, blob, st.size, st.mtime.getTime());
+          const written = await FsAgent._atomicWriteStream(
+            full,
+            await this._bs.getBlobStream(blob),
+          );
+          this._scanner.noteWrite(path, blob, written.size, written.mtime);
         }
       },
       theirCarried,

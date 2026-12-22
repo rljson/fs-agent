@@ -1,6 +1,29 @@
 # Changelog
 
-## [Unreleased] — a node joins once; `@rljson/server` 0.6.0, named as a dependency
+## [Unreleased] — a file saved at an awkward moment is not lost
+
+- **A file saved right after the agent wrote it is an edit again.** The agent
+  read size and timestamp of a file back after it had renamed it into place.
+  A save that landed in between was recorded as the agent's own write: it was
+  never sent, and the next head replaced it with no copy anywhere. Measured
+  with a save of the same size: 6 of 6 lost. In the code since 0.2.0. Both
+  values are now taken from the staged file, before the rename. A conflicted
+  copy a merge writes is recorded the same way.
+- **A file saved while a folder waits for the network's head is an edit.**
+  When no head came, everything the folder held at the end of the wait became
+  its first state. Two folders that started from the same files then shared no
+  history, and the save was a conflict with the version it had replaced: with
+  stamps from the hub the old version could keep the name, without stamps the
+  two stayed apart. The state the sync started with is the first state now,
+  and what was saved or deleted since is an edit of it.
+- `atomicWriteStream` returns what it wrote (`WrittenFile`: size and
+  timestamp) and takes the timestamp the file is to get.
+- The mesh test that counts a copied folder as one edit runs on a hub that
+  is as quiet as a real one. **Still open:** a head that arrives after a write
+  and before the watcher reports it finds no operation open, so the work goes
+  out as two edits. Nothing is lost by it.
+
+## [0.3.1] — a node joins once; `@rljson/server` 0.6.0, named as a dependency
 
 - **A node joins once.** A node without a head joins the first head it
   hears. Every head it heard while that join still ran started another join

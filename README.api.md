@@ -471,9 +471,16 @@ reports for it.
 The same, synchronously — for a small file that must be on disk before the
 caller returns. The agent writes its signal log and state file through it.
 
-### `atomicWriteStream(path, stream)`
+### `atomicWriteStream(path, stream, wrapReadError?, mtime?)`
 
-The same, from a stream.
+The same, from a stream. `wrapReadError` turns a failure to read the stream
+into the error to throw; `mtime` is the timestamp the file gets. Returns what
+was written (`WrittenFile`), taken before the rename: read under the final
+name, it could already be somebody else's save.
+
+### `interface WrittenFile`
+
+`{ size, mtime }` — bytes, and the timestamp in ms.
 
 ### `atomicTmpPath(path)`
 

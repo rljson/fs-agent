@@ -40,6 +40,7 @@ export {
   atomicWriteFile,
   atomicWriteFileSync,
   atomicWriteStream,
+  type WrittenFile,
 } from './fs-atomic-write.ts';
 export {
   FS_HISTORY_PAGE,

@@ -456,6 +456,11 @@ export const buildFsMesh = async (opts: {
    */
   stamping?: boolean;
   /**
+   * How often the hub says what it holds. Default {@link MESH_BEACON_MS}; a
+   * production hub says it every 30 s.
+   */
+  beaconMs?: number;
+  /**
    * `FsAgentOptions.ignore` per node, by name. A node not named has no list
    * beyond the agent's own bookkeeping.
    */
@@ -483,7 +488,7 @@ export const buildFsMesh = async (opts: {
   await new Db(serverIo).core.createTableWithInsertHistory(treeCfg);
   const server = new Server(route, serverIo, new BsMem(), {
     syncConfig: MESH_SYNC,
-    stateBeaconMs: MESH_BEACON_MS,
+    stateBeaconMs: opts.beaconMs ?? MESH_BEACON_MS,
     // The hub's order, as production's file routes have it: a conflict
     // between two versions is decided by which reached the fleet later.
     ...(opts.stamping === false ? {} : { stamp: { domain: 'mesh', hub: 'hub' } }),

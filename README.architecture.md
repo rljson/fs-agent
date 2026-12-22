@@ -600,7 +600,11 @@ with the head that waited, or with the next one the hub says.
 
 `recover` is what makes a restored backup safe: nothing is resurrected and
 nothing is destroyed. If no head arrives within the wait, the folder is the
-origin of its own history. An empty head is a fact, not an absence: a fleet that
+origin of its own history. Its first state is what it held when the sync
+started; what was saved or deleted during the wait is an edit of it. Two
+folders that start from the same files so share a root, whatever happens in
+the wait — as one state, a save would be a conflict with the version it
+replaced. An empty head is a fact, not an absence: a fleet that
 agreed the folder is empty states exactly that.
 
 ## Authorship: a node claims only what it changed
@@ -799,7 +803,10 @@ takes the file as written. Without that, a write in the second half of the
 millisecond a scan starts in reads as "changed during this scan" — Node rounds
 an mtime to the nearest millisecond, `Date.now()` truncates — so the scan
 reuses the version before it, and a receiver authors that older version as an
-edit, which reverts the writer's own copy everywhere.
+edit, which reverts the writer's own copy everywhere. The size and timestamp
+it tells are those of the staged file, taken before the rename: read under the
+final name, they can already be those of somebody's save, which would then
+count as the agent's own write and never be sent.
 
 **A file that refuses to open is kept — unless it is being deleted.** Windows
 refuses an open while a program copies or holds a file (EBUSY, EPERM, EACCES).

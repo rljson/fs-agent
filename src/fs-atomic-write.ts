@@ -42,7 +42,7 @@
 // .............................................................................
 
 import { renameSync, unlinkSync, writeFileSync } from 'fs';
-import { open, rename, stat, unlink, writeFile } from 'fs/promises';
+import { open, rename, stat, unlink, utimes, writeFile } from 'fs/promises';
 import { dirname, join } from 'path';
 
 /**
@@ -216,6 +216,14 @@ export const atomicWriteFileSync = (
   }
 };
 
+/** A file as a write of this process left it. */
+export interface WrittenFile {
+  /** Its size in bytes. */
+  size: number;
+  /** Its timestamp, ms. */
+  mtime: number;
+}
+
 /**
  * Writes a stream to `filePath` through a staging file, one chunk at a time.
  *
@@ -230,12 +238,17 @@ export const atomicWriteFileSync = (
  * stream rather than writing the file, returns the error to throw instead.
  * Callers that must tell those two apart downstream pass a tagger here;
  * without one the original error is thrown unchanged.
+ * @param mtime - Optional: the timestamp the file gets, set before the rename.
+ * @returns What was written, read from the staged file. Read under the final
+ * name it could already be somebody else's: a file saved right after the
+ * rename would be taken for this write, and never be seen as a change.
  */
 export const atomicWriteStream = async (
   filePath: string,
   stream: ReadableStream<Uint8Array>,
   wrapReadError?: (error: unknown) => Error,
-): Promise<void> => {
+  mtime?: Date,
+): Promise<WrittenFile> => {
   const tmp = atomicTmpPath(filePath);
   const handle = await open(tmp, 'w');
   try {
@@ -263,7 +276,10 @@ export const atomicWriteStream = async (
   await handle.close();
 
   try {
+    if (mtime) await utimes(tmp, mtime, mtime);
+    const staged = await stat(tmp);
     await renameOver(tmp, filePath);
+    return { size: staged.size, mtime: staged.mtime.getTime() };
     /* v8 ignore start -- @preserve a rename within one directory, onto a path the caller owns */
   } catch (err) {
     await unlink(tmp).catch(() => {});

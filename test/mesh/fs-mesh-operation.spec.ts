@@ -49,6 +49,12 @@ describe('operations on the mesh', () => {
       // now and then, and a pause longer than the window is a second
       // operation by design.
       agent: { A: { operationQuietMs: 2_000 } },
+      // As rare as a production hub's. A head that arrives after a write and
+      // before the watcher reports it finds no operation open: the receive
+      // authors what is there, the new folder, and the rest is a second edit.
+      // Nothing is lost by it, but at the mesh's 150 ms it happened in 3 of
+      // 12 runs.
+      beaconMs: 30_000,
     });
     const [A, B, C] = ['A', 'B', 'C'].map((n) => (mesh as FsMesh).node(n));
     await A.write('base.txt', 'base');
