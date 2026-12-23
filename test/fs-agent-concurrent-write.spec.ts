@@ -32,7 +32,15 @@
 // outcome is whichever rename lands last — a complete version either way.
 // .............................................................................
 
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -228,6 +236,27 @@ describe('atomicWriteStream', () => {
       (await readdir(dir)).filter((n) => n.startsWith(ATOMIC_TMP_PREFIX)),
       'a staging file survived the write',
     ).toEqual([]);
+  });
+
+  it('says what it wrote', async () => {
+    const file = join(dir, 'said.txt');
+    const written = await atomicWriteStream(file, streamOf('the bytes'));
+    const { size, mtime } = await stat(file);
+    expect(written).toEqual({ size, mtime: mtime.getTime() });
+    expect(size).toBe(9);
+  });
+
+  it('gives the file the timestamp the caller names', async () => {
+    const file = join(dir, 'dated.txt');
+    const at = new Date('2024-05-06T07:08:09Z');
+    const written = await atomicWriteStream(
+      file,
+      streamOf('dated'),
+      undefined,
+      at,
+    );
+    expect(written).toEqual({ size: 5, mtime: at.getTime() });
+    expect((await stat(file)).mtime).toEqual(at);
   });
 
   it('never leaves a partial file at the target when the stream fails', async () => {

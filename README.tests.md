@@ -8,8 +8,8 @@ found in the LICENSE file in the root of this package.
 
 # The test suite, as a document
 
-**78 files, 868 scenarios, 100 % coverage on statements, branches, functions and
-lines.** 867 must pass; one is committed inverted, and §2.11 says which and why.
+**79 files, 876 scenarios, 100 % coverage on statements, branches, functions and
+lines.** 875 must pass; one is committed inverted, and §2.11 says which and why.
 One command runs all of it:
 
 ```bash
@@ -25,7 +25,7 @@ four bugs, one scheduler. CI therefore sets `VITEST_MAX_WORKERS=1`: one file
 at a time. A developer machine has the cores, and there the suite runs in
 parallel in a fraction of the time.
 
-This document says what the suite actually proves, because the number 868 does
+This document says what the suite actually proves, because the number 876 does
 not. It is organised by the question answered rather than by file; the file
 index is at the end.
 
@@ -181,6 +181,11 @@ three times before the join has ended and counts one join, with the newest head
 received after it; `fs-mesh-matrix-join.spec.ts` slows a node's join past four
 beacons, saves the file the moment it is there, and finds the save on both
 nodes and no copy.
+
+A folder that hears no head within its wait is the origin of its history.
+`fs-agent-save-races.spec.ts` saves one file and deletes another during that
+wait: both are an edit, on the same root a folder gets that started from the
+same files.
 
 A file the history deliberately deleted is neither announced nor destroyed: it
 is renamed aside into `.fsagent-recovered/`, which the scanner ignores.
@@ -464,7 +469,7 @@ Open items are in
 ## 5. File index
 
 Counts are what `pnpm test` reports per file, so suites that generate cases in a
-loop are counted as they run. They sum to the 868 above.
+loop are counted as they run. They sum to the 876 above.
 
 ### Mesh tier
 
@@ -508,6 +513,7 @@ loop are counted as they run. They sum to the 868 above.
 | `fs-scanner.spec.ts` | 65 | scanning, watching, the scan cache, the agent's own writes |
 | `fs-agent-degradation.spec.ts` | 16 | what the agent does when a dependency fails, and the shapes no scenario reaches |
 | `fs-agent-receive-degradation.spec.ts` | 17 | receiving when a part of it fails — a tree it cannot read, a stamp or state it cannot file, a folder that moves under the apply, a join, and a join that hears the head again |
+| `fs-agent-save-races.spec.ts` | 6 | a file saved right after the agent wrote it — by a restore, a merge, as a conflicted copy — and a folder edited while it waits for the network's head |
 | `fs-receive.spec.ts` | 11 | what a node does with a head that arrived |
 | `fs-relate.spec.ts` | 11 | same / behind / ahead / fork / incomplete |
 | `fs-merge.spec.ts` | 22 | `merge3` — the conflict table by example — and copy naming |
@@ -525,7 +531,7 @@ loop are counted as they run. They sum to the 868 above.
 | `fs-agent-authorship.spec.ts` | 4 | a node claims only what it changed |
 | `fs-divergence-is-content.spec.ts` | 2 | a divergence is a difference in CONTENT |
 | `fs-ref-vs-content.spec.ts` | 6 | ref identity vs content identity |
-| `fs-agent-concurrent-write.spec.ts` | 17 | two writes of one path must not blend — 200 rounds per assertion — the synchronous writer the bookkeeping uses, and a rename that waits out a held file and names a refused name |
+| `fs-agent-concurrent-write.spec.ts` | 19 | two writes of one path must not blend — 200 rounds per assertion — what a write says it wrote, the synchronous writer the bookkeeping uses, and a rename that waits out a held file and names a refused name |
 | `fs-agent-incremental-restore.spec.ts` | 8 | a restore writes only what changed |
 | `fs-agent-locked-file.spec.ts` | 8 | a file held open by another process |
 | `fs-agent-blob-stream.spec.ts` | 3 | a restore streams the blob |
