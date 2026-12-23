@@ -1645,6 +1645,8 @@ export class FsAgent {
           // Remember what was put there, so a repeat restore recognises its
           // own work without re-reading the file. As the staged file was, not
           // as the path is now: somebody may have saved there since.
+          // Not from `meta` either: a tree node usually carries no mtime, and
+          // without one every restore would write every file again.
           /* v8 ignore else -- @preserve */
           if (meta.size !== undefined) {
             // Bounded. This is a shortcut for recognising this agent's own
